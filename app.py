@@ -1,65 +1,23 @@
-"""Dashboard UPV Benchmark.
+"""Dashboard de comparación institucional UPV y KTH.
 
 Ejecutar desde la raíz del repositorio:
     streamlit run app.py
 Los CSV se leen desde data/processed/; no se requiere ejecutar notebooks.
 """
 import logging
+from pathlib import Path
 
 import pandas as pd
 import streamlit as st
 import plotly.express as px
 
-from dashboard.charts import PALETTE, bar, line
+from dashboard.charts import PALETTES, UNIVERSITY_COLORS, bar, line
 from dashboard.data_loader import FILES, course_order, load_table, numeric
 
 logger = logging.getLogger(__name__)
 
-st.set_page_config(page_title="UPV Benchmark Explorer", page_icon="🎓", layout="wide")
-
-st.markdown("""
-<style>
-.block-container {padding-top: 3.5rem; max-width: 1380px;}
-.st-key-section_navigation [aria-label="Secciones"] {
-    gap: .55rem;
-    padding: .25rem .2rem .7rem;
-    border-bottom: 1px solid #aab991;
-}
-.st-key-section_navigation button[data-variant="segmented_control"] {
-    min-height: 2.75rem;
-    padding: .55rem 1rem;
-    border: 1px solid #aab991;
-    border-radius: .4rem;
-    background: #eef2e5;
-    color: #344420;
-    transition: background-color .15s ease;
-}
-.st-key-section_navigation button[data-variant="segmented_control"] p {
-    font-weight: 600;
-}
-.st-key-section_navigation button[data-variant="segmented_control"]:hover {
-    background: #dbe5ca;
-}
-.st-key-section_navigation button[data-variant="segmented_control"][data-selected] {
-    background: #b6cb93;
-    border-color: #718a4e;
-    box-shadow: inset 0 -3px #718a4e;
-}
-.st-key-section_navigation button[data-variant="segmented_control"]:focus-visible {
-    outline: 2px solid #536b37;
-    outline-offset: 2px;
-}
-[data-testid="stMetric"] {
-    background: #f0f4e7;
-    color: #344420;
-    border: 1px solid #d6dfc2;
-    border-top: 3px solid #a4b883;
-    border-radius: .7rem;
-    padding: .8rem 1rem;
-}
-[data-testid="stMetric"] p {color: #344420;}
-</style>
-""", unsafe_allow_html=True)
+SECTIONS = ["Resumen general", "Internacionalización", "Recursos académicos", "Presupuesto", "No desempleo"]
+ACCENT_WASH = {"UPV": "#fff5f5", "KTH": "#f0f8fc", "Comparar": "#f4f6fb"}
 
 
 def fmt_int(value):
@@ -86,7 +44,7 @@ def get(key):
 
 
 def plot(fig):
-    st.plotly_chart(fig, use_container_width=True, config={"displaylogo": False})
+    st.plotly_chart(fig, width="stretch", config={"displaylogo": False})
 
 
 def download_csv(df, name):
@@ -95,18 +53,176 @@ def download_csv(df, name):
                        file_name=name, mime="text/csv")
 
 
-st.title("UPV Benchmark Explorer")
-page = st.segmented_control(
-    "Secciones", ["Resumen UPV", "Internacionalización", "Recursos académicos",
-                  "Presupuesto", "No desempleo", "Calidad de datos"],
-    default="Resumen UPV",
-    required=True,
-    wrap=True,
-    key="section_navigation",
-    label_visibility="collapsed",
-)
+def university_line(period, title, label, series):
+    """Representa los periodos y universidades con datos publicados."""
+    frames = []
+    for university, values, column in series:
+        if values is None:
+            continue
+        frame = numeric(values[[period, column]], [column]).dropna()
+        if not frame.empty:
+            frames.append(frame.rename(columns={column: "Valor"}).assign(Universidad=university))
 
-if page == "Resumen UPV":
+    if not frames:
+        st.info("No hay datos locales para este indicador.")
+        return
+
+    data = pd.concat(frames, ignore_index=True).sort_values(period, kind="stable")
+    fig = line(data, period, "Valor", title, label, color="Universidad",
+               color_map=UNIVERSITY_COLORS)
+    if period == "CURSO":
+        fig.update_xaxes(categoryorder="array", categoryarray=course_order(data[period]))
+    fig.update_layout(showlegend=len(frames) > 1)
+    plot(fig)
+
+
+def show_matricula(compare):
+    upv = get("matricula_anual") if compare else None
+    kth = get("kth_matricula")
+    series = [("UPV", upv, "ALUMNOS"), ("KTH", kth, "ALUMNOS_REGISTRADOS")]
+    available = [(name, df, column) for name, df, column in series if df is not None and not df.empty]
+    if available:
+        cards = st.columns(2) if len(available) == 2 else [st.container()]
+        for card, (name, df, column) in zip(cards, available):
+            latest = numeric(df, [column]).sort_values("CURSO").iloc[-1]
+            card.metric(f"{name} · {latest['CURSO']}", fmt_int(latest[column]))
+    university_line("CURSO", "Evolución de la matrícula", "Recuento", series)
+    if compare:
+        st.caption("UPV suma matrículas por titulación. KTH cuenta estudiantes registrados de grado y máster.")
+
+
+def show_pdi(compare):
+    upv = get("pdi_anual") if compare else None
+    university_line(
+        "AÑO", "Personal docente e investigador", "Recuento",
+        [("UPV", upv, "PDI_TOTAL"), ("KTH", get("kth_pdi"), "PDI_TOTAL_PERSONAS")],
+    )
+    if compare:
+        st.caption("Los recuentos se publican según las categorías de personal de cada fuente.")
+
+
+def show_movilidad(compare):
+    detail = get("movilidad") if compare else None
+    upv_incoming = None
+    upv_outgoing = None
+    coverage = ""
+    if detail is not None and not detail.empty:
+        detail = numeric(detail, ["MOVILIDAD_ENTRANTE", "PORC_MOVILIDAD_SALIENTE"])
+        courses = detail.groupby("CURSO", sort=True)
+        incoming = courses["MOVILIDAD_ENTRANTE"]
+        upv_incoming = incoming.sum(min_count=1).reset_index()
+        upv_outgoing = courses["PORC_MOVILIDAD_SALIENTE"].mean().reset_index()
+        if not upv_incoming.empty:
+            latest = upv_incoming["CURSO"].iloc[-1]
+            coverage = f" ({incoming.count().loc[latest]} de {incoming.size().loc[latest]} en {latest})"
+
+    university_line(
+        "CURSO", "Movilidad entrante", "Estudiantes recibidos",
+        [("UPV", upv_incoming, "MOVILIDAD_ENTRANTE"),
+         ("KTH", get("kth_movilidad_entrante"), "MOVILIDAD_ENTRANTE")],
+    )
+    kth_outgoing = [("KTH", get("kth_movilidad_saliente"), "MOVILIDAD_SALIENTE")]
+    if compare:
+        st.caption(f"UPV suma las filas de titulación y centro con dato{coverage}. KTH publica el recuento institucional.")
+        st.subheader("Movilidad saliente")
+        st.caption("UPV publica porcentajes de titulados. KTH cuenta estudiantes enviados durante el curso.")
+        left, right = st.columns(2)
+        with left:
+            university_line("CURSO", "UPV · Titulados que hicieron intercambio", "Media por titulación y centro (%)",
+                            [("UPV", upv_outgoing, "PORC_MOVILIDAD_SALIENTE")])
+        with right:
+            university_line("CURSO", "KTH · Estudiantes enviados", "Estudiantes", kth_outgoing)
+    else:
+        university_line("CURSO", "Movilidad saliente", "Estudiantes enviados", kth_outgoing)
+
+
+def show_economia(compare):
+    kth = get("kth_economia")
+    if compare:
+        upv = get("presupuesto_anual")
+        if upv is not None and kth is not None:
+            years = set(upv["AÑO"].dropna()) & set(kth["AÑO"].dropna())
+            upv = upv[upv["AÑO"].isin(years)]
+            kth = kth[kth["AÑO"].isin(years)]
+        st.caption(
+            "UPV presenta obligaciones presupuestarias reconocidas. "
+            "KTH presenta gastos contables de su cuenta de resultados."
+        )
+        left, right = st.columns(2)
+        with left:
+            university_line("AÑO", "UPV · Gasto ejecutado", "Euros", [("UPV", upv, "GASTO_EJECUTADO")])
+        with right:
+            university_line("AÑO", "KTH · Gasto contable de actividad", "Euros", [("KTH", kth, "GASTO_TOTAL_EUR")])
+    elif kth is None or kth.empty:
+        st.info("No hay datos locales de la cuenta de resultados de KTH.")
+    else:
+        columns = {
+            "GASTO_TOTAL_EUR": "Gastos de actividad",
+            "INGRESOS_TOTALES_EUR": "Ingresos de actividad",
+            "GASTO_PERSONAL_EUR": "Gastos de personal",
+        }
+        data = numeric(kth, list(columns)).sort_values("AÑO")
+        latest = data.iloc[-1]
+        for card, (column, label) in zip(st.columns(len(columns)), columns.items()):
+            card.metric(f"{label} · {latest['AÑO']:.0f}", fmt_eur(latest[column]))
+        series = data.rename(columns=columns).melt(id_vars="AÑO", value_vars=list(columns.values()),
+                                                   var_name="Indicador", value_name="Euros")
+        plot(line(series, "AÑO", "Euros", "Cuenta de resultados", "Euros", color="Indicador",
+                  palette=PALETTES["KTH"]))
+        st.caption("Importes nominales convertidos a euros con el tipo de cambio medio de cada año.")
+
+
+st.set_page_config(page_title="University Benchmark Explorer", page_icon="🎓", layout="wide")
+with st.container(key="benchmark_navigation"):
+    sections, universities = st.columns([3, 1], vertical_alignment="center")
+    with sections:
+        page = st.segmented_control("Secciones", SECTIONS, default=SECTIONS[0], required=True, wrap=True,
+                                    key="section_navigation", label_visibility="collapsed")
+    with universities:
+        mode = st.segmented_control("Universidad", list(PALETTES), default="UPV", required=True, wrap=True,
+                                    key="university_mode", label_visibility="collapsed", width="stretch")
+accent = PALETTES[mode][0]
+st.html(f"""<style>
+:root {{
+    --upv: {UNIVERSITY_COLORS['UPV']};
+    --kth: {UNIVERSITY_COLORS['KTH']};
+    --compare: {PALETTES['Comparar'][0]};
+    --accent: {accent};
+    --accent-border: {accent}48;
+    --accent-wash: {ACCENT_WASH[mode]};
+}}
+</style>""")
+st.html(Path(__file__).with_name("dashboard") / "styles.css")
+st.title("University Benchmark Explorer")
+
+compare = mode == "Comparar"
+palette = PALETTES["UPV"]
+
+if mode != "UPV" and page == "Resumen general":
+    st.subheader("Evolución institucional")
+    show_matricula(compare)
+    show_pdi(compare)
+
+elif mode != "UPV" and page == "Internacionalización":
+    st.subheader("Movilidad estudiantil")
+    show_movilidad(compare)
+
+elif mode != "UPV" and page == "Recursos académicos":
+    st.subheader("Recursos académicos")
+    show_pdi(compare)
+    if mode == "KTH":
+        university_line("CURSO", "Estudiantes equivalentes a tiempo completo", "HST",
+                        [("KTH", get("kth_hst"), "HST_OFICIAL")])
+
+elif mode != "UPV" and page == "Presupuesto":
+    st.subheader("Economía institucional")
+    show_economia(compare)
+
+elif mode == "KTH" and page == "No desempleo":
+    st.subheader("No desempleo")
+    st.info("Los datos locales de KTH no incluyen un indicador de no desempleo.")
+
+elif page == "Resumen general":
     st.subheader("Evolución institucional")
     matricula = get("matricula_anual")
     pdi = get("pdi_anual")
@@ -201,7 +317,7 @@ elif page == "Recursos académicos":
         with right:
             sexes = d.groupby("SEXO", as_index=False)["CASOS"].sum()
             if not sexes.empty:
-                fig = px.pie(sexes, values="CASOS", names="SEXO", color_discrete_sequence=PALETTE, title="Distribución por sexo", hole=.45)
+                fig = px.pie(sexes, values="CASOS", names="SEXO", color_discrete_sequence=palette, title="Distribución por sexo", hole=.45)
                 plot(fig)
         departments = d.groupby("DEPARTAMENTO", as_index=False)["CASOS"].sum().sort_values("CASOS", ascending=False).head(15)
         if not departments.empty:
@@ -237,6 +353,8 @@ elif page == "Presupuesto":
 
 elif page == "No desempleo":
     st.subheader("Porcentaje de no desempleados por titulación y centro")
+    if compare:
+        st.info("Esta sección muestra los resultados de UPV. Los datos locales de KTH no incluyen este indicador.")
     df = get("no_desempleo")
     if df is not None and not df.empty:
         df = numeric(df, ["P_NO_DESEMPLEADOS"])
@@ -268,44 +386,13 @@ elif page == "No desempleo":
                 left, right = st.columns(2)
                 with left:
                     centers = valid.groupby("CENTRO", as_index=False).agg(MEDIA=("P_NO_DESEMPLEADOS", "mean"), REGISTROS=("P_NO_DESEMPLEADOS", "count"))
-                    fig = px.bar(centers.sort_values("MEDIA"), x="MEDIA", y="CENTRO", orientation="h", hover_data=["REGISTROS"], color_discrete_sequence=PALETTE, title="Media simple por centro")
+                    fig = px.bar(centers.sort_values("MEDIA"), x="MEDIA", y="CENTRO", orientation="h", hover_data=["REGISTROS"], color_discrete_sequence=palette, title="Media simple por centro")
                     fig.update_xaxes(title="Porcentaje (%)", range=[0, 100])
                     plot(fig)
                 with right:
-                    fig = px.histogram(valid, x="P_NO_DESEMPLEADOS", nbins=20, color_discrete_sequence=PALETTE, title="Distribución entre titulaciones-centro")
+                    fig = px.histogram(valid, x="P_NO_DESEMPLEADOS", nbins=20, color_discrete_sequence=palette, title="Distribución entre titulaciones-centro")
                     fig.update_xaxes(title="Porcentaje (%)", range=[0, 100])
                     fig.update_yaxes(title="Registros")
                     plot(fig)
             columns = ["CURSO", "COD_RUCT", "TITULACION", "CENTRO", "P_NO_DESEMPLEADOS", "ARCHIVO_NO_DESEMPLEO"]
             download_csv(d[columns], f"upv_no_desempleo_{curso}.csv")
-
-elif page == "Calidad de datos":
-    st.subheader("Cobertura y disponibilidad")
-    employment_coverage = get("cobertura_no_desempleo")
-    if employment_coverage is not None and not employment_coverage.empty:
-        plot(bar(employment_coverage, "CURSO", "CON_NO_DESEMPLEO_PCT", "Cobertura de no desempleo en el dataset integrado", "Curso", "Cobertura (%)"))
-    cov = get("cobertura")
-    full = get("cobertura_completa")
-    if cov is not None and not cov.empty:
-        indicators = {
-            "CON_MATRICULA_PCT": "Matrícula",
-            "CON_MOVILIDAD_ENTRANTE_PCT": "Movilidad entrante",
-            "CON_MOVILIDAD_SALIENTE_PCT": "Movilidad saliente",
-        }
-        cov = numeric(cov, list(indicators) + ["TOTAL_REGISTROS"])
-        cov["CURSO"] = pd.Categorical(cov["CURSO"], categories=course_order(cov["CURSO"]), ordered=True)
-        cov = cov.sort_values("CURSO")
-        series = cov.rename(columns=indicators).melt(
-            id_vars="CURSO", value_vars=list(indicators.values()),
-            var_name="Indicador", value_name="Cobertura",
-        ).sort_values("CURSO")
-        fig = bar(series, "CURSO", "Cobertura", "Cobertura por curso",
-                  "Curso académico", "Cobertura (%)", color="Indicador")
-        fig.update_layout(barmode="group")
-        fig.update_yaxes(range=[0, 100])
-        plot(fig)
-        download_csv(cov, "upv_cobertura_por_curso.csv")
-    if full is not None and not full.empty:
-        full = numeric(full, ["COMPLETOS", "TOTAL", "COBERTURA_COMPLETA_PCT"])
-        full = full.sort_values("CURSO")
-        plot(bar(full, "CURSO", "COBERTURA_COMPLETA_PCT", "Cobertura simultánea de matrícula, movilidad entrante y saliente", "", "Cobertura (%)"))

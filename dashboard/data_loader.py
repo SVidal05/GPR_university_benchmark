@@ -1,4 +1,4 @@
-"""Carga y validación de las tablas procesadas del proyecto UPV."""
+"""Carga y validación de las tablas procesadas del benchmark."""
 from pathlib import Path
 import pandas as pd
 import streamlit as st
@@ -20,6 +20,12 @@ FILES = {
     "movilidad": "upv_titulaciones_eda.csv",
     "cobertura": "cobertura_por_curso.csv",
     "cobertura_completa": "cobertura_completa.csv",
+    "kth_matricula": "kth/kth_matricula.csv",
+    "kth_pdi": "kth/kth_pdi.csv",
+    "kth_hst": "kth/kth_hst.csv",
+    "kth_movilidad_entrante": "kth/kth_movilidad_entrante.csv",
+    "kth_movilidad_saliente": "kth/kth_movilidad_saliente.csv",
+    "kth_economia": "kth/kth_economia_anual.csv",
 }
 
 REQUIRED_COLUMNS = {
@@ -36,6 +42,12 @@ REQUIRED_COLUMNS = {
     "movilidad": {"COD_RUCT", "TITULACION", "CENTRO", "CURSO", "MOVILIDAD_ENTRANTE", "PORC_MOVILIDAD_SALIENTE", "NUMERO_ALUMNOS_MATRICULADOS"},
     "cobertura": {"CURSO", "TOTAL_REGISTROS", "CON_MATRICULA_PCT", "CON_MOVILIDAD_ENTRANTE_PCT", "CON_MOVILIDAD_SALIENTE_PCT"},
     "cobertura_completa": {"CURSO", "TOTAL", "COMPLETOS", "COBERTURA_COMPLETA_PCT"},
+    "kth_matricula": {"CURSO", "ALUMNOS_REGISTRADOS"},
+    "kth_pdi": {"AÑO", "PDI_TOTAL_PERSONAS"},
+    "kth_hst": {"CURSO", "HST_OFICIAL"},
+    "kth_movilidad_entrante": {"CURSO", "MOVILIDAD_ENTRANTE"},
+    "kth_movilidad_saliente": {"CURSO", "MOVILIDAD_SALIENTE"},
+    "kth_economia": {"AÑO", "GASTO_TOTAL_EUR", "INGRESOS_TOTALES_EUR", "GASTO_PERSONAL_EUR"},
 }
 
 @st.cache_data(show_spinner=False)

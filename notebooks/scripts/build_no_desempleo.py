@@ -1,8 +1,8 @@
-"""Reproduce las tablas de no desempleo: python scripts/build_no_desempleo.py."""
+"""Reproduce las tablas de no desempleo: python notebooks/scripts/build_no_desempleo.py."""
 from pathlib import Path
 import pandas as pd
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 KEYS = ["CURSO", "COD_RUCT", "TITULACION", "CENTRO"]
 VALUE = "P_NO_DESEMPLEADOS"
 

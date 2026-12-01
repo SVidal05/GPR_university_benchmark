@@ -92,8 +92,8 @@ Desde la raíz del repositorio:
 
 ```bash
 pip install -r requirements-kth.txt
-python scripts/build_kth.py
-python -m unittest discover -s tests -p test_kth.py
+python notebooks/scripts/build_kth.py
+python -m unittest discover -s notebooks/tests -p test_kth.py
 ```
 
-El [script ETL](../../../scripts/build_kth.py) filtra los totales, normaliza periodos y valores, transforma las partidas contables, convierte a EUR y valida cobertura, duplicados y sumas. Los CSV usan UTF-8 con BOM, coma como separador y punto decimal. No se imputan valores. El [test](../../../tests/test_kth.py) regenera los diez CSV en una carpeta temporal y los contrasta con los publicados. Para ampliar los periodos o cambiar las exportaciones, actualizar la configuración del script y los tipos de cambio.
+El [script ETL](../../../notebooks/scripts/build_kth.py) filtra los totales, normaliza periodos y valores, transforma las partidas contables, convierte a EUR y valida cobertura, duplicados y sumas. Los CSV usan UTF-8 con BOM, coma como separador y punto decimal. No se imputan valores. El [test](../../../notebooks/tests/test_kth.py) regenera los diez CSV en una carpeta temporal y los contrasta con los publicados. Para ampliar los periodos o cambiar las exportaciones, actualizar la configuración del script y los tipos de cambio.

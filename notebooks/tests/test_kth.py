@@ -3,9 +3,9 @@ import tempfile
 import unittest
 from pathlib import Path
 import pandas as pd
-ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0,str(ROOT/'scripts'))
-from build_kth import build
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT))
+from notebooks.scripts.build_kth import build
 
 class KTHTests(unittest.TestCase):
     def test_rebuild_matches_committed_data(self):

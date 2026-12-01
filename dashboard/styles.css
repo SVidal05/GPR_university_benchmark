@@ -1,0 +1,99 @@
+.block-container {
+    max-width: 1440px;
+    padding-top: 3.75rem;
+}
+
+[data-testid="stAppViewContainer"] {
+    background: linear-gradient(180deg, var(--accent-wash) 0, #fff 20rem);
+}
+
+.st-key-benchmark_navigation {
+    border-bottom: 1px solid var(--accent-border);
+    padding-bottom: .85rem;
+}
+
+.st-key-section_navigation [aria-label="Secciones"],
+.st-key-university_mode [aria-label="Universidad"] {
+    gap: .45rem;
+}
+
+.st-key-benchmark_navigation button[data-variant="segmented_control"] {
+    min-height: 2.65rem;
+    padding: .45rem .8rem;
+    border-radius: .45rem;
+    background: transparent;
+    color: #202938;
+    font-weight: 600;
+    transition: box-shadow .15s ease;
+}
+
+.st-key-section_navigation button[data-variant="segmented_control"] {
+    border: 1px solid var(--accent-border);
+}
+
+.st-key-section_navigation button[data-variant="segmented_control"][data-selected],
+.st-key-section_navigation button[data-variant="segmented_control"][aria-pressed="true"] {
+    border-color: var(--accent);
+    box-shadow: inset 0 -2px var(--accent);
+    color: var(--accent);
+}
+
+.st-key-university_mode [aria-label="Universidad"] {
+    justify-content: flex-end;
+}
+
+.st-key-university_mode button[data-variant="segmented_control"] {
+    border: 1px solid var(--mode-border);
+}
+
+.st-key-university_mode button[data-variant="segmented_control"]:nth-of-type(1) { --mode-border: var(--upv); }
+.st-key-university_mode button[data-variant="segmented_control"]:nth-of-type(2) { --mode-border: var(--kth); }
+.st-key-university_mode button[data-variant="segmented_control"]:nth-of-type(3) { --mode-border: var(--compare); }
+
+.st-key-university_mode button[data-variant="segmented_control"]:hover,
+.st-key-university_mode button[data-variant="segmented_control"][data-selected],
+.st-key-university_mode button[data-variant="segmented_control"][aria-pressed="true"] {
+    box-shadow: inset 0 0 0 1px var(--mode-border);
+    background: transparent;
+    color: #202938;
+}
+
+.st-key-benchmark_navigation button:focus-visible {
+    outline: 2px solid var(--mode-border, var(--accent));
+    outline-offset: 2px;
+}
+
+.block-container h1,
+.block-container h2,
+.block-container h3 {
+    color: var(--accent);
+}
+
+[data-testid="stMetric"] {
+    background: #fff;
+    border: 1px solid var(--accent-border);
+    border-top: 2px solid var(--accent);
+    border-radius: .6rem;
+    padding: .75rem 1rem;
+}
+
+[data-testid="stPlotlyChart"] {
+    background: #fff;
+    border: 1px solid var(--accent-border);
+    border-radius: .65rem;
+    padding: .25rem .55rem;
+}
+
+@media (max-width: 800px) {
+    .st-key-benchmark_navigation [data-testid="stHorizontalBlock"] {
+        flex-wrap: wrap;
+    }
+
+    .st-key-benchmark_navigation [data-testid="stColumn"] {
+        flex-basis: 100%;
+    }
+
+    .st-key-university_mode [aria-label="Universidad"] {
+        justify-content: flex-start;
+    }
+}

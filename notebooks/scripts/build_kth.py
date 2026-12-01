@@ -3,7 +3,7 @@ from pathlib import Path
 import argparse
 import pandas as pd
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 KTH = 'Kungl. Tekniska högskolan'
 SERIES = {
     'matricula': ('2026-11-17-d74bc908d596_119.csv','CURSO','ALUMNOS_REGISTRADOS',2015,2024),

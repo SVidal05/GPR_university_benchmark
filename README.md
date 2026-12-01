@@ -19,7 +19,7 @@ las dependencias de `requirements.txt` e IPython.
 Para regenerar los CSV sin ejecutar Jupyter, desde la raíz:
 
 ```bash
-python scripts/build_no_desempleo.py
+python notebooks/scripts/build_no_desempleo.py
 streamlit run app.py
 ```
 
@@ -34,8 +34,7 @@ El proceso exporta en `data/processed/`:
 - `cobertura_no_desempleo.csv`: disponibilidad sobre las claves de esa unión.
 
 La sección **No desempleo** del dashboard ofrece filtros, evolución, distribución,
-medias por centro y descarga. **Calidad de datos** muestra su cobertura. Las tablas
-previas se conservan. Los datos actuales incluyen 593 porcentajes y 897 filas en
+medias por centro y descarga. Los datos actuales incluyen 593 porcentajes y 897 filas en
 la unión, de 2019-20 a 2024-25. Las otras 304 filas no tienen este indicador.
 En 2019-20 el universo integrado solo contiene las claves de no desempleo.
 
@@ -44,6 +43,15 @@ tasas globales de personas. No desempleo no equivale necesariamente a empleo.
 Se conservan ceros y valores de 100%; no se imputan ausentes ni se pondera por
 matrícula. La población encuestada y el momento de medición requieren consultar
 la metodología de la fuente antes de interpretar estos valores como inserción laboral.
+
+## Comparación UPV–KTH
+
+Los controles **UPV**, **KTH** y **Comparar** seleccionan la vista y su color.
+La comparación usa los CSV locales de `data/processed/` y superpone las series
+de matrícula, movilidad entrante y PDI. Movilidad saliente y gasto se muestran
+en paneles separados por sus diferencias de definición. Para no desempleo hay
+datos locales de UPV. Consulta el [diccionario de KTH](data/processed/kth/README.md)
+para los periodos y las diferencias entre fuentes.
 
 ## Objetivos
 
