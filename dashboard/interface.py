@@ -27,6 +27,15 @@ def navigation():
         page = st.radio("Explorar", list(SECTIONS), format_func=SECTIONS.get, key="section")
     name, location = PROFILES[mode]
     st.html(f'<header class="mast"><div class="location">{location}</div><h1>{name}</h1></header>')
+    route = (mode, page)
+    if st.session_state.get("last_route") != route:
+        st.session_state.last_route = route
+        st.html(
+            """<script>requestAnimationFrame(() => {
+                document.querySelector('[data-testid="stMain"]')?.scrollTo({top: 0, behavior: 'instant'});
+            });</script>""",
+            unsafe_allow_javascript=True,
+        )
     st.header(SECTIONS[page])
     return mode, page
 

@@ -4,7 +4,7 @@ import plotly.express as px
 PALETTES = {
     "UPV": ("#166650", "#ab6729", "#74213f", "#bc5560", "#d798a3"),
     "KTH": ("#176b98", "#509ac1", "#24477a", "#3c8098", "#87b8d2"),
-    "Chalmers": ("#93511f", "#b3692b", "#58649a"),
+    "Chalmers": ("#93511f", "#396680", "#58649a"),
     "Comparar": ("#4c586f", "#7c87a0", "#2c3548", "#566c81", "#a2aab8"),
 }
 UNIVERSITY_COLORS = {name: PALETTES[name][0] for name in ("UPV", "KTH", "Chalmers")}

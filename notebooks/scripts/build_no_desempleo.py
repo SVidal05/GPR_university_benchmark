@@ -1,5 +1,6 @@
 """Reproduce las tablas de no desempleo: python notebooks/scripts/build_no_desempleo.py."""
 from pathlib import Path
+
 import pandas as pd
 
 ROOT = Path(__file__).resolve().parents[2]

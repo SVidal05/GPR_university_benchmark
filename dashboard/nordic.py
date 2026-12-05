@@ -35,13 +35,14 @@ def chalmers(page, get, fmt_int):
     }[page]
     data = frame[[period, *measures]].rename(columns=measures)
     last = data.iloc[-1]
+    latest_period = last[period] if mobility else int(last[period])
     unit = "Millones de SEK" if page == "Presupuesto" else "Recuento"
     if page == "Presupuesto":
         st.caption("Millones de coronas suecas. Docencia e investigación corresponden a la universidad. Los ingresos consolidados abarcan todo el grupo.")
     if mobility:
         st.caption("Participaciones en intercambio durante otoño y primavera del curso.")
     for card, label in zip(st.columns(len(measures)), measures.values()):
-        card.metric(f"{label} · {last[period]}", fmt_int(last[label]))
+        card.metric(f"{label} · {latest_period}", fmt_int(last[label]))
     if mobility:
         series = data.melt(id_vars=period, var_name="Indicador", value_name="Valor").dropna()
         plot(line(series, period, "Valor", "Intercambios por curso", unit, color="Indicador", palette=PALETTES["Chalmers"]))

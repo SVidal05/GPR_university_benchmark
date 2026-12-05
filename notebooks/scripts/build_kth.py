@@ -1,6 +1,7 @@
 """Regenerate KTH institutional series from the archived exports."""
-from pathlib import Path
 import argparse
+from pathlib import Path
+
 import pandas as pd
 
 ROOT = Path(__file__).resolve().parents[2]

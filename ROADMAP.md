@@ -23,4 +23,22 @@ La entrada Streamlit concentra cinco secciones y dos perfiles. Pandas consume ta
 
 ## Seguimiento
 
-Auditoría y selección de fuentes completadas. Implementación y validación en curso.
+Las seis fases del plan se han ejecutado. La rama de entrega es `codex/observatorio-universitario`.
+
+| Revisión visual | Hallazgo | Cambio comprobado |
+|---|---|---|
+| Escritorio, 1280 px | La barra de herramientas competía con la identidad y la cabecera ocupaba demasiado alto. | Barra mínima, cabecera más compacta y evolución de matrícula integrada en el resumen. |
+| Tableta, 980 px | Etiquetas truncadas y barras horizontales estrechas. Magnitudes muy dispares en el resumen de Chalmers. | Ajuste de tarjetas, gráficos apilados a anchuras intermedias y selector de serie histórica. |
+| Móvil, 390 px | El acceso al menú era solo un símbolo. | Control «Explorar» y navegación verificada en las cinco secciones. |
+| Regresión final, 1440 y 390 px | Cambiar de sección desde una tabla podía dejar al usuario a mitad de la página. | Restauración del inicio al navegar. La prueba comprueba la posición en las 40 combinaciones de sección, perfil y tamaño. |
+
+## Resultado de QA
+
+- Cuatro pruebas automáticas aprobadas. Cubren la regeneración de los CSV de KTH, los esquemas de las tablas publicadas, las fuentes ausentes o inválidas y la agregación de intercambios de Chalmers.
+- Playwright recorrió los tres perfiles y la comparación en escritorio y móvil. Verificó la ausencia de excepciones, el contenido de cada sección y el ancho del documento.
+- El recorrido seleccionó un curso y un centro de UPV, abrió el detalle, descargó el CSV y contrastó los registros con la fuente.
+- Ruff y la compilación Python finalizaron correctamente. Las capturas finales se guardaron en [docs/capturas](docs/capturas/).
+
+## Cobertura pendiente
+
+Ampliar la serie de movilidad de Chalmers a cursos anteriores a 2023-24 requiere incorporar las memorias previas. Una comparación longitudinal de empleo requiere cohortes equivalentes y una ventana de seguimiento común. Para UPV, el desglose presupuestario descargado por capítulo llega a 2019 y la liquidación institucional a 2024.
