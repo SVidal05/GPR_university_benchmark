@@ -11,7 +11,12 @@ import plotly.express as px
 import streamlit as st
 
 from dashboard.charts import PALETTES, UNIVERSITY_COLORS, bar, line
-from dashboard.comparison import comparison_trends, labor_snapshot, snapshot
+from dashboard.comparison import (
+    comparison_trends,
+    income_comparison,
+    labor_snapshot,
+    snapshot,
+)
 from dashboard.data_loader import FILES, course_order, load_table, numeric
 from dashboard.interface import navigation, plot, records
 from dashboard.nordic import careers, chalmers
@@ -170,6 +175,8 @@ if compare:
     if page == "No desempleo":
         labor_snapshot(get)
         st.caption("UPV resume registros por titulación y centro. KTH y Chalmers comparten la definición de UKÄ, la cohorte doctoral y el seguimiento a tres años.")
+    elif page == "Presupuesto":
+        income_comparison(get)
     else:
         snapshot(page, get)
 
@@ -204,16 +211,12 @@ elif mode != "UPV" and page == "Recursos académicos":
 
 elif mode != "UPV" and page == "Presupuesto":
     if compare:
-        comparison_trends(page, get)
         st.subheader("Gasto ejecutado y contable")
     else:
         st.subheader("Economía institucional")
     show_economia(compare)
     if mode == "KTH":
         university_line("AÑO", "Financiación de investigación y doctorado", "Euros", [("KTH", get("kth_investigacion"), "INGRESOS_INVESTIGACION_EUR")])
-    if compare:
-        st.subheader("Chalmers · ingresos institucionales")
-        chalmers(page, get, fmt_int)
 
 elif mode == "KTH" and page == "No desempleo":
     careers(mode, get)

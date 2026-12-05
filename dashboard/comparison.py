@@ -2,6 +2,7 @@
 from html import escape
 
 import pandas as pd
+import plotly.express as px
 import streamlit as st
 
 from dashboard.charts import UNIVERSITY_COLORS, line
@@ -23,11 +24,6 @@ MEASURES = {
         ("movilidad", "CURSO", "MOVILIDAD_ENTRANTE", "Entrantes en los centros con dato", 1),
         ("kth_movilidad_entrante", "CURSO", "MOVILIDAD_ENTRANTE", "Estudiantes de intercambio recibidos", 1),
         ("chalmers_movilidad", "CURSO", "MOVILIDAD_ENTRANTE", "Participaciones entrantes por curso", 1),
-    ],
-    "Presupuesto": [
-        ("liquidacion", "AÑO", "INGRESOS_RECONOCIDOS", "Ingresos reconocidos · M€", 1_000_000),
-        ("kth_economia", "AÑO", "INGRESOS_TOTALES_EUR", "Ingresos de actividad · M€", 1_000_000),
-        ("chalmers", "AÑO", "INGRESOS_GRUPO_MSEK", "Ingresos del grupo · MSEK", 1),
     ],
 }
 CITY = {"UPV": "València", "KTH": "Estocolmo", "Chalmers": "Gotemburgo"}
@@ -61,11 +57,52 @@ def snapshot(page, get):
     st.html('<div class="comparison-board">' + "".join(cards) + "</div>")
 
 
+def common_income(upv, kth, chalmers, rates):
+    """Ingresos en millones de euros para ejercicios con tres observaciones y cambio válido."""
+    if any(frame is None for frame in (upv, kth, chalmers, rates)):
+        return pd.DataFrame()
+    rate = rates.set_index("AÑO")["SEK_POR_EUR"]
+    sek = chalmers.set_index("AÑO")["INGRESOS_GRUPO_MSEK"]
+    aligned = pd.concat({
+        "UPV": upv.set_index("AÑO")["INGRESOS_RECONOCIDOS"] / 1_000_000,
+        "KTH": kth.set_index("AÑO")["INGRESOS_TOTALES_EUR"] / 1_000_000,
+        "Chalmers": sek / rate.where(rate.gt(0)),
+        "Chalmers (MSEK)": sek,
+        "SEK por EUR": rate,
+    }, axis=1, join="inner")
+    return aligned.dropna().sort_index().reset_index()
+
+
+def income_comparison(get):
+    data = common_income(get("liquidacion"), get("kth_economia"), get("chalmers"), get("cambio_anual"))
+    if data.empty:
+        st.info("Aún no hay un ejercicio con ingresos de las tres universidades y tipo de cambio disponible.")
+        return
+    latest = data.iloc[-1]
+    labels = ("Ingresos reconocidos", "Ingresos de actividad", "Ingresos consolidados del grupo")
+    cards = [card(name, label, f"{latest[name]:.1f}".replace(".", ",") + " M€",
+                  int(latest["AÑO"]), "") for name, label in zip(CITY, labels)]
+    st.html('<div class="comparison-board">' + "".join(cards) + "</div>")
+    values = data.melt(id_vars="AÑO", value_vars=list(CITY), var_name="Universidad", value_name="Millones de euros")
+    values["AÑO"] = values["AÑO"].astype(int).astype(str)
+    fig = px.bar(values, x="AÑO", y="Millones de euros", color="Universidad", barmode="group",
+                 text="Millones de euros", color_discrete_map=UNIVERSITY_COLORS,
+                 title="Ingresos en los ejercicios comunes", labels={"AÑO": "Ejercicio"})
+    fig.update_xaxes(type="category")
+    fig.update_traces(texttemplate="%{y:.1f} M€", textposition="outside", cliponaxis=False,
+                      hovertemplate="%{x} · %{y:.2f} M€<extra>%{fullData.name}</extra>")
+    fig.update_layout(legend_title_text="", bargap=.32)
+    fig.update_yaxes(range=[0, values["Millones de euros"].max() * 1.16 or 1])
+    with st.container(key="common_income"):
+        plot(fig)
+        st.caption("Chalmers se convierte de millones de coronas a millones de euros dividiendo por las coronas por euro de cada ejercicio. La tabla incluye el importe original y el cambio medio anual utilizado.")
+        records(data.rename(columns={name: f"{name} (M€)" for name in CITY}), "ingresos_ejercicios_comunes.csv")
+
+
 def comparison_trends(page, get):
     heading, units = {
         "Resumen general": ("Evolución de la matrícula", ("Matrículas", "Estudiantes", "Equivalentes a tiempo completo")),
         "Recursos académicos": ("Evolución del personal académico", ("Personas · PDI", "Personas · PDI", "Docentes")),
-        "Presupuesto": ("Evolución de los ingresos", ("Millones de euros", "Millones de euros", "Millones de SEK")),
     }[page]
     st.subheader(heading)
     with st.container(key="comparison_trends_" + MEASURES[page][0][2]):

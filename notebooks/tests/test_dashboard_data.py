@@ -29,3 +29,19 @@ class DashboardDataTests(unittest.TestCase):
         self.assertEqual(data.loc["2024-25", "MOVILIDAD_SALIENTE"], 310 + 183)
         annual = data_loader.load_table("chalmers").set_index("AÑO")
         self.assertTrue(annual.loc[[2023], "HST"].isna().all())
+
+    def test_income_converts_each_common_year_at_its_own_rate(self):
+        import pandas as pd
+
+        from dashboard.comparison import common_income
+
+        years = [2021, 2022, 2023, 2024, 2025]
+        upv = pd.DataFrame({"AÑO": years, "INGRESOS_RECONOCIDOS": [2_000_000] * 5})
+        kth = pd.DataFrame({"AÑO": years[1:], "INGRESOS_TOTALES_EUR": [3_000_000] * 4})
+        chalmers = pd.DataFrame({"AÑO": years, "INGRESOS_GRUPO_MSEK": [120, 120, None, 120, 120]})
+        rates = pd.DataFrame({"AÑO": years, "SEK_POR_EUR": [10, 10, 10, 12, 0]})
+        result = common_income(upv, kth, chalmers, rates)
+        self.assertEqual(result["AÑO"].tolist(), [2022, 2024])
+        self.assertEqual(result["Chalmers"].tolist(), [12, 10])
+        self.assertEqual(result["UPV"].tolist(), [2, 2])
+        self.assertEqual(result["KTH"].tolist(), [3, 3])

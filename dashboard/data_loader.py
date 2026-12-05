@@ -8,6 +8,7 @@ BASE_DIR = Path(__file__).resolve().parents[1]
 DATA_DIR = BASE_DIR / "data" / "processed"
 
 FILES = {
+    "cambio_anual": "kth/tipos_cambio.csv",
     "labor_anual": "upv_no_desempleo_anual.csv",
     "uka_labor": "uka_insercion_doctoral.csv",
     "no_desempleo": "upv_titulaciones_integrado.csv",
@@ -39,6 +40,7 @@ FILES = {
 }
 
 REQUIRED_COLUMNS = {
+    "cambio_anual": {"AÑO", "SEK_POR_EUR"},
     "labor_anual": {"CURSO", "MEDIA"},
     "uka_labor": {"Universidad", "Área", "Doctores", "Establecidos (%)"},
     "no_desempleo": {"CURSO", "COD_RUCT", "TITULACION", "CENTRO", "P_NO_DESEMPLEADOS", "ARCHIVO_NO_DESEMPLEO"},
