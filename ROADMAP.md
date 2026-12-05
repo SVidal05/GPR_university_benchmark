@@ -46,3 +46,9 @@ Ampliar la serie de movilidad de Chalmers a cursos anteriores a 2023-24 requiere
 ## Comparativa de gastos de 2019 a 2024
 
 Se incorporaron los gastos consolidados de Chalmers y su conversión al cambio medio de cada año. Playwright verificó las tres series, los seis ejercicios y las leyendas en las gráficas de ingresos y gastos en escritorio y móvil. [Fuentes y criterio contable](data/processed/chalmers/README.md) · [Capturas](docs/capturas/README.md)
+
+## Gráficas compartidas de las cinco secciones
+
+Cada gráfica de Comparar reúne las tres instituciones. La matrícula conserva el curso original y se sitúa en el año de cierre. La movilidad saliente tiene un segundo eje para el porcentaje de la UPV. Las distribuciones de empleo por titulación y centro pueden consultarse desde el perfil UPV.
+
+La serie doctoral de la UPV suma dedicación completa y parcial en matrícula y toma la columna Defensas para los títulos, con el año que publica la escuela. [Matrícula por dedicación](https://e.infogram.com/d54bb564-4160-42f1-b56d-55315ceef742) · [Defensas](https://e.infogram.com/0be6a9fb-24bc-4492-bead-c9a54bdaba33) · [Escuela de Doctorado](https://www.upv.es/entidades/edoctorado/la-escuela-en-cifras/)

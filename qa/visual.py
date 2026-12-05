@@ -35,16 +35,13 @@ def run(args):
                 if mode == "Comparar":
                     expect(page.locator(".institution-readout header strong")).to_have_text(["UPV", "KTH", "Chalmers"])
                     expect(page.locator(".institution-readout").last).to_be_in_viewport()
-                if mode == "Comparar" and index in (0, 2):
-                    group = page.locator('[class*="st-key-comparison_trends_"]').first
-                    charts = group.get_by_test_id("stPlotlyChart")
-                    expect(charts).to_have_count(3)
-                    expect(group.locator("strong")).to_have_text(["UPV", "KTH", "Chalmers"])
+                if mode == "Comparar":
+                    charts = page.get_by_test_id("stPlotlyChart")
+                    expect(charts).to_have_count([3, 2, 3, 2, 1][index])
                     for chart in charts.all():
-                        expect(chart.locator(".scatterlayer .trace")).to_have_count(1)
-                    if args.width >= 1200:
-                        tops = [chart.bounding_box()["y"] for chart in charts.all()]
-                        assert max(tops) - min(tops) < 3, tops
+                        expect(chart.locator(".legendtext")).to_have_text(["UPV", "KTH", "Chalmers"])
+                        for trace in chart.locator(".scatterlayer .trace").all():
+                            assert trace.locator(".point").count() > 0
                 if mode == "Comparar" and index == 3:
                     for key in ("common_income", "common_expenses"):
                         chart = page.locator(f".st-key-{key}").get_by_test_id("stPlotlyChart")

@@ -68,6 +68,8 @@ def university_line(period, title, label, series):
                color_map=UNIVERSITY_COLORS)
     if period == "CURSO":
         fig.update_xaxes(categoryorder="array", categoryarray=course_order(data[period]))
+    for trace in fig.data:
+        trace.legendrank = list(UNIVERSITY_COLORS).index(trace.name)
     fig.update_layout(showlegend=len(frames) > 1)
     plot(fig)
     records(data, f"{period}_{title}.csv")
@@ -118,12 +120,29 @@ def show_movilidad(compare):
         st.caption("Chalmers suma participaciones semestrales de otoño y primavera.")
         st.subheader("Movilidad saliente")
         st.caption("UPV publica porcentajes de titulados. KTH cuenta estudiantes enviados durante el curso.")
-        left, right = st.columns(2)
-        with left:
-            university_line("CURSO", "UPV · Titulados que hicieron intercambio", "Media por titulación y centro (%)",
-                            [("UPV", upv_outgoing, "PORC_MOVILIDAD_SALIENTE")])
-        with right:
-            university_line("CURSO", "Intercambios salientes", "Estudiantes", kth_outgoing)
+        frames = []
+        for name, frame, column in [("UPV", upv_outgoing, "PORC_MOVILIDAD_SALIENTE"), *kth_outgoing]:
+            if frame is not None:
+                rows = frame[["CURSO", column]].dropna().rename(columns={column: "Valor"})
+                frames.append(rows.assign(Universidad=name, Unidad="%" if name == "UPV" else "Intercambios"))
+        if len(frames) == 3 and all(not rows.empty for rows in frames):
+            data = pd.concat(frames, ignore_index=True).sort_values("CURSO", kind="stable")
+            fig = line(data, "CURSO", "Valor", "Intercambios salientes", "Intercambios", color="Universidad",
+                       color_map=UNIVERSITY_COLORS)
+            for trace in fig.data:
+                trace.legendrank = ["UPV", "KTH", "Chalmers"].index(trace.name)
+                if trace.name == "UPV":
+                    trace.update(yaxis="y2", line_dash="dot", hovertemplate="%{y:.1f} %<extra>UPV</extra>")
+                else:
+                    trace.hovertemplate = "%{y:,.0f} intercambios<extra>%{fullData.name}</extra>"
+            fig.update_layout(yaxis2={"overlaying": "y", "side": "right", "range": [0, 100],
+                                          "ticksuffix": " %", "showgrid": False, "color": UNIVERSITY_COLORS["UPV"]})
+            fig.update_xaxes(categoryorder="array", categoryarray=course_order(data["CURSO"]))
+            plot(fig)
+            st.caption("La línea punteada usa el eje derecho y muestra la media de porcentajes por titulación y centro de la UPV.")
+            records(data, "comparar_movilidad_saliente.csv")
+        else:
+            st.info("Faltan datos de movilidad saliente para la comparación.")
     else:
         university_line("CURSO", "Movilidad saliente", "Estudiantes enviados", kth_outgoing)
 
@@ -150,6 +169,21 @@ def show_economia_kth():
         st.caption("Importes nominales convertidos a euros con el tipo de cambio medio de cada año.")
 
 
+def doctoral_comparison(students=False):
+    column = "DOCTORANDOS" if students else "TITULOS_DOCTORADO"
+    kth = get("kth_doctorandos" if students else "kth_doctorados")
+    if students and kth is not None:
+        kth = kth.assign(AÑO=kth["SEMESTRE"].str.removeprefix("HT").astype(int))
+    university_line("AÑO", "Estudiantes de doctorado" if students else "Doctorados concedidos",
+                    "Personas" if students else "Títulos", [
+                        ("UPV", get("upv_doctorado"), column),
+                        ("KTH", kth, "DOCTORANDOS_HT" if students else column),
+                        ("Chalmers", get("chalmers"), column)])
+    if students:
+        st.caption("UPV incluye matrícula completa y parcial. KTH cuenta doctorandos de otoño y Chalmers doctorandos activos en el segundo semestre.")
+    st.caption("[Escuela de Doctorado de la UPV · matrícula y defensas](https://www.upv.es/entidades/edoctorado/la-escuela-en-cifras/)")
+
+
 mode, page = navigation()
 compare = mode == "Comparar"
 palette = PALETTES["UPV"]
@@ -172,9 +206,7 @@ elif mode != "UPV" and page == "Resumen general":
         show_kth_matricula()
     show_pdi(compare)
     if compare:
-        university_line("AÑO", "Doctorados concedidos", "Títulos", [
-            ("KTH", get("kth_doctorados"), "TITULOS_DOCTORADO"),
-            ("Chalmers", get("chalmers"), "TITULOS_DOCTORADO")])
+        doctoral_comparison()
 
 elif mode != "UPV" and page == "Internacionalización":
     st.subheader("Movilidad estudiantil")
@@ -183,8 +215,8 @@ elif mode != "UPV" and page == "Internacionalización":
 elif mode != "UPV" and page == "Recursos académicos":
     show_pdi(compare)
     if compare:
-        st.subheader("Chalmers · docencia y doctorado")
-        chalmers(page, get, fmt_int)
+        doctoral_comparison(students=True)
+        doctoral_comparison()
     if mode == "KTH":
         university_line("AÑO", "Doctorados concedidos", "Títulos", [("KTH", get("kth_doctorados"), "TITULOS_DOCTORADO")])
         university_line("SEMESTRE", "Doctorandos activos en otoño", "Doctorandos", [("KTH", get("kth_doctorandos"), "DOCTORANDOS_HT")])
@@ -199,8 +231,10 @@ elif mode != "UPV" and page == "Presupuesto":
         show_economia_kth()
         university_line("AÑO", "Financiación de investigación y doctorado", "Euros", [("KTH", get("kth_investigacion"), "INGRESOS_INVESTIGACION_EUR")])
 
-elif mode == "KTH" and page == "No desempleo":
+elif mode in ("KTH", "Comparar") and page == "No desempleo":
     careers(mode, get)
+    if compare:
+        st.markdown("[Explorar titulaciones y centros de la UPV](?institution=UPV&section=Inserci%C3%B3n+laboral)")
 
 elif page == "Resumen general":
     matricula = get("matricula_anual")
@@ -350,9 +384,6 @@ elif page == "Presupuesto":
 
 elif page == "No desempleo":
     st.caption("UPV publica porcentajes de no desempleo por titulación y centro. La media asigna el mismo peso a cada registro.")
-    if compare:
-        careers(mode, get)
-        st.subheader("UPV · no desempleo por titulación")
     df = get("no_desempleo")
     if df is not None and not df.empty:
         df = numeric(df, ["P_NO_DESEMPLEADOS"])

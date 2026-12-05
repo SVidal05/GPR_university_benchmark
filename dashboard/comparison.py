@@ -45,14 +45,8 @@ def snapshot(page, get):
         if series.empty:
             cards.append(card(name, label, "—", "Sin observaciones", ""))
             continue
-        maximum = series.max()
-        bars = "".join(
-            f'<i style="height:{100 * n / maximum if maximum else 0:.2f}%" title="{escape(str(year))} · {n:,.0f}"></i>'
-            for year, n in series.items()
-        )
-        graphic = f'<div class="mini-history" aria-hidden="true">{bars}</div>'
         number = f"{series.iloc[-1]:,.0f}".replace(",", ".")
-        cards.append(card(name, label, number, f"{series.index[0]} — {series.index[-1]}", graphic))
+        cards.append(card(name, label, number, f"{series.index[0]} — {series.index[-1]}", ""))
     st.html('<div class="comparison-board">' + "".join(cards) + "</div>")
 
 
@@ -104,34 +98,38 @@ def finance_comparison(get, measure):
 
 
 def comparison_trends(page, get):
-    heading, units = {
-        "Resumen general": ("Evolución de la matrícula", ("Matrículas", "Estudiantes", "Equivalentes a tiempo completo")),
-        "Recursos académicos": ("Evolución del personal académico", ("Personas · PDI", "Personas · PDI", "Docentes")),
-    }[page]
-    st.subheader(heading)
-    with st.container(key="comparison_trends_" + MEASURES[page][0][2]):
-        panels = st.columns(3)
-        for panel, name, measure, unit in zip(panels, CITY, MEASURES[page], units):
-            key, period, column, label, divisor = measure
-            with panel:
-                frame = get(key)
-                if frame is None or frame.empty:
-                    st.caption(f"{name} · Sin observaciones")
-                    continue
-                data = frame[[period, column]].dropna().sort_values(period).copy()
-                if data.empty:
-                    st.caption(f"{name} · Sin observaciones")
-                    continue
-                data[column] = data[column] / divisor
-                fig = line(data, period, column, name, unit, palette=[UNIVERSITY_COLORS[name]])
-                # Cursos y años discretos. Mantener el último periodo visible en paneles estrechos.
-                ticks = data[period].unique().tolist()
-                fig.update_xaxes(type="category", tickmode="array", tickvals=list(dict.fromkeys(
-                    [ticks[0], ticks[len(ticks) // 2], ticks[-1]])),
-                    title="Curso académico" if period == "CURSO" else "Año natural")
-                fig.update_traces(hovertemplate="%{x}<br>%{y:,.2f} " + unit + "<extra>" + name + "</extra>")
-                plot(fig)
-                records(data.rename(columns={column: label}), f"{key}_{column}.csv")
+    enrollment = page == "Resumen general"
+    title = "Evolución de la matrícula" if enrollment else "Evolución del personal académico"
+    frames = []
+    for name, (key, period, column, label, divisor) in zip(CITY, MEASURES[page]):
+        source = get(key)
+        if source is None:
+            continue
+        data = source[[period, column]].dropna().copy()
+        data.columns = ["Periodo", "Valor"]
+        data["Año"] = data["Periodo"].astype(str).str[:4].astype(int)
+        if period == "CURSO":
+            data["Año"] += 1
+        data["Valor"] /= divisor
+        frames.append(data.assign(Universidad=name, Indicador=label))
+    if not frames or any(frame.empty for frame in frames) or len(frames) != len(CITY):
+        st.info("Faltan datos para comparar las tres universidades.")
+        return
+    data = pd.concat(frames, ignore_index=True).sort_values(["Universidad", "Año"])
+    fig = line(data, "Año", "Valor", title, "Volumen de matrícula" if enrollment else "Personas",
+               color="Universidad", color_map=UNIVERSITY_COLORS)
+    for trace in fig.data:
+        values = data[data["Universidad"] == trace.name]
+        trace.customdata = values[["Periodo", "Indicador"]].to_numpy()
+        trace.legendrank = list(CITY).index(trace.name)
+        trace.hovertemplate = "%{customdata[0]} · %{customdata[1]}<br>%{y:,.0f}<extra>%{fullData.name}</extra>"
+    fig.update_xaxes(title="Año de cierre" if enrollment else "Año", tickformat="d")
+    plot(fig)
+    if enrollment:
+        st.caption("El curso se sitúa en su año de cierre. UPV cuenta matrículas por titulación, KTH estudiantes registrados y Chalmers equivalentes a tiempo completo por año natural.")
+    else:
+        st.caption("UPV y KTH incluyen al personal docente e investigador. Chalmers recoge docentes.")
+    records(data, "comparar_" + MEASURES[page][0][0] + ".csv")
 
 
 def labor_snapshot(get):
