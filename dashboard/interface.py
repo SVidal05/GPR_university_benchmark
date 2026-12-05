@@ -1,0 +1,59 @@
+"""Navegación y presentación comunes del observatorio."""
+from pathlib import Path
+
+import streamlit as st
+
+PROFILES = {
+    "UPV": ("Universitat Politècnica de València", "València · España"),
+    "KTH": ("KTH Royal Institute of Technology", "Estocolmo · Suecia"),
+    "Chalmers": ("Chalmers University of Technology", "Gotemburgo · Suecia"),
+    "Comparar": ("Comparación institucional", "UPV · KTH · Chalmers"),
+}
+SECTIONS = {
+    "Resumen general": "Resumen general",
+    "Internacionalización": "Movilidad internacional",
+    "Recursos académicos": "Recursos académicos",
+    "Presupuesto": "Financiación",
+    "No desempleo": "Inserción laboral",
+}
+
+
+def navigation():
+    st.set_page_config(page_title="GPR · Observatorio universitario", page_icon="◩", layout="wide")
+    st.html(Path(__file__).with_name("styles.css"))
+    with st.sidebar:
+        st.html('<div class="brand"><b>GPR</b><span>Observatorio<br>universitario</span></div>')
+        mode = st.selectbox("Institución", PROFILES, key="institution")
+        page = st.radio("Explorar", list(SECTIONS), format_func=SECTIONS.get, key="section")
+    name, location = PROFILES[mode]
+    st.html(f'<header class="mast"><div class="location">{location}</div><h1>{name}</h1></header>')
+    st.header(SECTIONS[page])
+    return mode, page
+
+
+def records(data, filename):
+    with st.expander(f"Consultar registros · {len(data):,}".replace(",", ".")):
+        st.dataframe(data, hide_index=True, width="stretch")
+        st.download_button("Descargar CSV", data.to_csv(index=False).encode("utf-8-sig"),
+                           file_name=filename, mime="text/csv", key=filename, on_click="ignore")
+
+
+def plot(fig):
+    title = fig.layout.title.text
+    fig.update_layout(
+        template="plotly_white", title=None, font={"family": "Arial, sans-serif", "size": 12, "color": "#344640"},
+        margin={"l": 12, "r": 16, "t": 16, "b": 14}, height=310,
+        legend={"orientation": "h", "y": -.24, "x": 0}, paper_bgcolor="#ffffff",
+        plot_bgcolor="#ffffff", separators=",.", hoverlabel={"bgcolor": "#193e36", "font_color": "white"},
+    )
+    fig.update_xaxes(showgrid=False, automargin=True, zeroline=False)
+    fig.update_yaxes(gridcolor="#e2e8e4", automargin=True, zeroline=False)
+    if fig.data and fig.data[0].type == "bar" and fig.data[0].orientation == "h":
+        labels = list(fig.data[0].y)
+        fig.update_yaxes(tickmode="array", tickvals=labels, ticktext=[
+            str(v).capitalize()[:23] + ("…" if len(str(v)) > 23 else "") for v in labels])
+        fig.update_layout(height=max(300, len(labels) * 29 + 70))
+    with st.container(border=True):
+        st.markdown(f"**{title}**")
+        st.plotly_chart(fig, width="stretch", theme=None,
+                        config={"displaylogo": False, "responsive": True, "scrollZoom": False})

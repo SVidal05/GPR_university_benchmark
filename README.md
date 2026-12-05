@@ -6,7 +6,16 @@
 
 El proyecto busca identificar diferencias y similitudes entre instituciones, estudiando cómo distribuyen sus recursos y desarrollan sus actividades académicas e investigadoras, sin establecer rankings de calidad universitaria.
 
-Como **Producto Mínimo Viable (MVP)**, el análisis se centrará inicialmente en la **Universitat Politècnica de València (UPV)**, utilizando datos abiertos institucionales. Posteriormente, se pretende ampliar el estudio a otras universidades europeas, como Politecnico di Milano, TU Delft, KTH y EPFL.
+## Observatorio universitario
+
+El dashboard ofrece perfiles de UPV, KTH y Chalmers y una vista de comparación. El selector lateral conserva la sección al cambiar de institución. Los registros de las tablas se pueden consultar y descargar como CSV con los filtros activos.
+
+```bash
+python -m pip install -r requirements.txt
+python -m streamlit run app.py
+```
+
+[Capturas de escritorio y móvil](docs/capturas/) · [Auditoría y validación](ROADMAP.md)
 
 ## Exploración de no desempleo
 
@@ -44,14 +53,28 @@ Se conservan ceros y valores de 100%; no se imputan ausentes ni se pondera por
 matrícula. La población encuestada y el momento de medición requieren consultar
 la metodología de la fuente antes de interpretar estos valores como inserción laboral.
 
-## Comparación UPV–KTH
+## Cobertura y fuentes
 
-Los controles **UPV**, **KTH** y **Comparar** seleccionan la vista y su color.
-La comparación usa los CSV locales de `data/processed/` y superpone las series
-de matrícula, movilidad entrante y PDI. Movilidad saliente y gasto se muestran
-en paneles separados por sus diferencias de definición. Para no desempleo hay
-datos locales de UPV. Consulta el [diccionario de KTH](data/processed/kth/README.md)
-para los periodos y las diferencias entre fuentes.
+- **UPV.** Matrícula, PDI, movilidad, contribuciones por tesis y no desempleo proceden de las tablas del proyecto. La liquidación de gastos e ingresos se amplía con los totales oficiales de 2019–2024. Para 2019 la serie por capítulos original difiere en tres céntimos del total publicado. El gráfico de liquidación usa el total oficial y el detalle conserva el archivo original. [Cuentas anuales de 2024, liquidación de gastos, cuadro 1, e ingresos, cuadro 3](https://www.upv.es/entidades/ger/download/19353)
+- **KTH.** Los CSV de UKÄ cubren estudiantes registrados, HST, PDI, movilidad, doctorandos, doctorados y financiación. El informe de carrera aporta una observación de titulados de 2016–2018 que han trabajado desde su graduación. [Diccionario de datos](data/processed/kth/README.md) · [Encuesta de KTH](https://www.kth.se/en/studies/explore-kth/future-and-career-1.598611)
+- **Chalmers.** Las series institucionales reúnen docencia, recursos, actividad doctoral, intercambios e ingresos. UKÄ publica el establecimiento laboral de la cohorte doctoral de 2013–2018 tres años después de graduarse. [Diccionario y fuentes](data/processed/chalmers/README.md) · [Informe de UKÄ, figura 11](https://www.uka.se/download/18.653ab7301938b09fa4bbc/1733817225075/Doktorsexaminerades%20etablering%20p%C3%A5%20arbetsmarknaden%20-%20Examinerade%202013-2020.pdf#page=21)
+
+## Reproducir la validación
+
+```bash
+python -m pip install -r requirements-kth.txt playwright ruff
+python -m unittest discover -s notebooks/tests
+ruff check app.py dashboard notebooks/scripts notebooks/tests qa
+python -m compileall -q app.py dashboard notebooks/scripts qa
+python -m streamlit run app.py --server.port 8543
+```
+
+Con la aplicación en ejecución y Edge instalado, ejecutar en otra terminal:
+
+```bash
+python qa/visual.py --output docs/capturas
+python qa/visual.py --width 390 --output docs/capturas/movil
+```
 
 ## Objetivos
 

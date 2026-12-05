@@ -1,5 +1,6 @@
 """Carga y validación de las tablas procesadas del benchmark."""
 from pathlib import Path
+
 import pandas as pd
 import streamlit as st
 
@@ -20,6 +21,10 @@ FILES = {
     "movilidad": "upv_titulaciones_eda.csv",
     "cobertura": "cobertura_por_curso.csv",
     "cobertura_completa": "cobertura_completa.csv",
+    "liquidacion": "upv_liquidacion.csv",
+    "tesis": "promedio_contribuciones_cien_tesis.csv",
+    "kth_doctorandos": "kth/kth_doctorandos.csv",
+    "kth_investigacion": "kth/kth_financiacion_investigacion.csv",
     "chalmers": "chalmers/anual.csv",
     "chalmers_movilidad": "chalmers/movilidad.csv",
     "kth_doctorados": "kth/kth_doctorados.csv",
@@ -45,6 +50,10 @@ REQUIRED_COLUMNS = {
     "movilidad": {"COD_RUCT", "TITULACION", "CENTRO", "CURSO", "MOVILIDAD_ENTRANTE", "PORC_MOVILIDAD_SALIENTE", "NUMERO_ALUMNOS_MATRICULADOS"},
     "cobertura": {"CURSO", "TOTAL_REGISTROS", "CON_MATRICULA_PCT", "CON_MOVILIDAD_ENTRANTE_PCT", "CON_MOVILIDAD_SALIENTE_PCT"},
     "cobertura_completa": {"CURSO", "TOTAL", "COMPLETOS", "COBERTURA_COMPLETA_PCT"},
+    "liquidacion": {"AÑO", "GASTO_EJECUTADO", "INGRESOS_RECONOCIDOS"},
+    "tesis": {"COD_RUCT", "TITULACION"},
+    "kth_doctorandos": {"SEMESTRE", "DOCTORANDOS_HT"},
+    "kth_investigacion": {"AÑO", "INGRESOS_INVESTIGACION_EUR"},
     "chalmers": {"AÑO", "HST", "DOCENTES", "DOCTORANDOS", "TITULOS_DOCTORADO", "INGRESOS_GRUPO_MSEK", "DOCENCIA_MSEK", "INVESTIGACION_MSEK"},
     "chalmers_movilidad": {"CURSO", "MOVILIDAD_ENTRANTE", "MOVILIDAD_SALIENTE"},
     "kth_doctorados": {"AÑO", "TITULOS_DOCTORADO"},
@@ -56,13 +65,18 @@ REQUIRED_COLUMNS = {
     "kth_economia": {"AÑO", "GASTO_TOTAL_EUR", "INGRESOS_TOTALES_EUR", "GASTO_PERSONAL_EUR"},
 }
 
-@st.cache_data(show_spinner="Cargando indicadores…")
 def load_table(key: str) -> pd.DataFrame | None:
     """Carga un CSV desde el proyecto, sin consultar internet ni ejecutar notebooks."""
     path = DATA_DIR / FILES[key]
     if not path.is_file():
         return None
-    df = pd.read_csv(path, encoding="utf-8-sig", low_memory=False)
+    return _read_table(key, path, path.stat().st_mtime_ns)
+
+
+@st.cache_data(show_spinner="Cargando indicadores…", max_entries=64)
+def _read_table(key, path, modified_ns):
+    options = {"sep": ";", "decimal": ","} if key == "tesis" else {}
+    df = pd.read_csv(path, encoding="utf-8-sig", low_memory=False, **options)
     missing = REQUIRED_COLUMNS[key] - set(df.columns)
     if missing:
         raise ValueError(f"{path.name}: faltan columnas {', '.join(sorted(missing))}")

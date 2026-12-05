@@ -1,24 +1,21 @@
-"""Dashboard de comparación institucional UPV y KTH.
+"""Dashboard de comparación institucional de UPV, KTH y Chalmers.
 
 Ejecutar desde la raíz del repositorio:
     streamlit run app.py
 Los CSV se leen desde data/processed/; no se requiere ejecutar notebooks.
 """
 import logging
-from pathlib import Path
 
 import pandas as pd
-import streamlit as st
 import plotly.express as px
+import streamlit as st
 
 from dashboard.charts import PALETTES, UNIVERSITY_COLORS, bar, line
 from dashboard.data_loader import FILES, course_order, load_table, numeric
+from dashboard.interface import navigation, plot, records
+from dashboard.nordic import careers, chalmers
 
 logger = logging.getLogger(__name__)
-
-SECTIONS = ["Resumen general", "Internacionalización", "Recursos académicos", "Presupuesto", "No desempleo"]
-ACCENT_WASH = {"UPV": "#fff5f5", "KTH": "#f0f8fc", "Comparar": "#f4f6fb"}
-
 
 def fmt_int(value):
     return "—" if pd.isna(value) else f"{value:,.0f}".replace(",", ".")
@@ -35,22 +32,15 @@ def fmt_eur(value):
 def get(key):
     try:
         df = load_table(key)
-    except (ValueError, pd.errors.ParserError, UnicodeError):
+    except (OSError, ValueError, pd.errors.ParserError, UnicodeError):
         logger.exception("No se puede utilizar %s", FILES[key])
+        st.error(f"No se pudo leer {FILES[key]}. Comprueba el archivo de origen.")
         return None
     if df is None:
         logger.warning("No se encuentra data/processed/%s", FILES[key])
+    if df is None or df.empty:
+        st.info(f"Sin registros disponibles en {FILES[key]}.")
     return df
-
-
-def plot(fig):
-    st.plotly_chart(fig, width="stretch", config={"displaylogo": False})
-
-
-def download_csv(df, name):
-    st.download_button("Descargar datos filtrados (CSV)",
-                       df.to_csv(index=False).encode("utf-8-sig"),
-                       file_name=name, mime="text/csv")
 
 
 def university_line(period, title, label, series):
@@ -74,6 +64,7 @@ def university_line(period, title, label, series):
         fig.update_xaxes(categoryorder="array", categoryarray=course_order(data[period]))
     fig.update_layout(showlegend=len(frames) > 1)
     plot(fig)
+    records(data, f"{period}_{title}.csv")
 
 
 def show_matricula(compare):
@@ -82,10 +73,16 @@ def show_matricula(compare):
     series = [("UPV", upv, "ALUMNOS"), ("KTH", kth, "ALUMNOS_REGISTRADOS")]
     available = [(name, df, column) for name, df, column in series if df is not None and not df.empty]
     if available:
-        cards = st.columns(2) if len(available) == 2 else [st.container()]
+        cards = st.columns(len(available) + int(compare))
         for card, (name, df, column) in zip(cards, available):
             latest = numeric(df, [column]).sort_values("CURSO").iloc[-1]
-            card.metric(f"{name} · {latest['CURSO']}", fmt_int(latest[column]))
+            label = "Matrículas" if name == "UPV" else "Estudiantes registrados"
+            card.metric(f"{name} · {label.lower()} · {latest['CURSO']}", fmt_int(latest[column]))
+        if compare:
+            ch = get("chalmers")
+            if ch is not None and not ch.empty:
+                row = ch.dropna(subset=["HST"]).sort_values("AÑO").iloc[-1]
+                cards[-1].metric(f"Chalmers · equivalentes a tiempo completo · {int(row['AÑO'])}", fmt_int(row["HST"]))
     university_line("CURSO", "Evolución de la matrícula", "Recuento", series)
     if compare:
         st.caption("UPV suma matrículas por titulación. KTH cuenta estudiantes registrados de grado y máster.")
@@ -119,11 +116,14 @@ def show_movilidad(compare):
     university_line(
         "CURSO", "Movilidad entrante", "Estudiantes recibidos",
         [("UPV", upv_incoming, "MOVILIDAD_ENTRANTE"),
-         ("KTH", get("kth_movilidad_entrante"), "MOVILIDAD_ENTRANTE")],
+         ("KTH", get("kth_movilidad_entrante"), "MOVILIDAD_ENTRANTE"),
+         ("Chalmers", get("chalmers_movilidad") if compare else None, "MOVILIDAD_ENTRANTE")],
     )
     kth_outgoing = [("KTH", get("kth_movilidad_saliente"), "MOVILIDAD_SALIENTE")]
     if compare:
         st.caption(f"UPV suma las filas de titulación y centro con dato{coverage}. KTH publica el recuento institucional.")
+        kth_outgoing.append(("Chalmers", get("chalmers_movilidad"), "MOVILIDAD_SALIENTE"))
+        st.caption("Chalmers suma participaciones semestrales de otoño y primavera.")
         st.subheader("Movilidad saliente")
         st.caption("UPV publica porcentajes de titulados. KTH cuenta estudiantes enviados durante el curso.")
         left, right = st.columns(2)
@@ -131,7 +131,7 @@ def show_movilidad(compare):
             university_line("CURSO", "UPV · Titulados que hicieron intercambio", "Media por titulación y centro (%)",
                             [("UPV", upv_outgoing, "PORC_MOVILIDAD_SALIENTE")])
         with right:
-            university_line("CURSO", "KTH · Estudiantes enviados", "Estudiantes", kth_outgoing)
+            university_line("CURSO", "Intercambios salientes", "Estudiantes", kth_outgoing)
     else:
         university_line("CURSO", "Movilidad saliente", "Estudiantes enviados", kth_outgoing)
 
@@ -140,6 +140,9 @@ def show_economia(compare):
     kth = get("kth_economia")
     if compare:
         upv = get("presupuesto_anual")
+        recent = get("liquidacion")
+        if recent is not None:
+            upv = pd.concat([upv, recent], ignore_index=True).drop_duplicates("AÑO", keep="last")
         if upv is not None and kth is not None:
             years = set(upv["AÑO"].dropna()) & set(kth["AÑO"].dropna())
             upv = upv[upv["AÑO"].isin(years)]
@@ -169,61 +172,53 @@ def show_economia(compare):
                                                    var_name="Indicador", value_name="Euros")
         plot(line(series, "AÑO", "Euros", "Cuenta de resultados", "Euros", color="Indicador",
                   palette=PALETTES["KTH"]))
+        records(data[["AÑO", *columns]].rename(columns=columns), "kth_economia.csv")
         st.caption("Importes nominales convertidos a euros con el tipo de cambio medio de cada año.")
 
 
-st.set_page_config(page_title="University Benchmark Explorer", page_icon="🎓", layout="wide")
-with st.container(key="benchmark_navigation"):
-    sections, universities = st.columns([3, 1], vertical_alignment="center")
-    with sections:
-        page = st.segmented_control("Secciones", SECTIONS, default=SECTIONS[0], required=True, wrap=True,
-                                    key="section_navigation", label_visibility="collapsed")
-    with universities:
-        mode = st.segmented_control("Universidad", list(PALETTES), default="UPV", required=True, wrap=True,
-                                    key="university_mode", label_visibility="collapsed", width="stretch")
-accent = PALETTES[mode][0]
-st.html(f"""<style>
-:root {{
-    --upv: {UNIVERSITY_COLORS['UPV']};
-    --kth: {UNIVERSITY_COLORS['KTH']};
-    --compare: {PALETTES['Comparar'][0]};
-    --accent: {accent};
-    --accent-border: {accent}48;
-    --accent-wash: {ACCENT_WASH[mode]};
-}}
-</style>""")
-st.html(Path(__file__).with_name("dashboard") / "styles.css")
-st.title("University Benchmark Explorer")
-
+mode, page = navigation()
 compare = mode == "Comparar"
 palette = PALETTES["UPV"]
 
-if mode != "UPV" and page == "Resumen general":
-    st.subheader("Evolución institucional")
+if mode == "Chalmers":
+    chalmers(page, get, fmt_int)
+
+elif mode != "UPV" and page == "Resumen general":
     show_matricula(compare)
     show_pdi(compare)
+    if compare:
+        university_line("AÑO", "Doctorados concedidos", "Títulos", [
+            ("KTH", get("kth_doctorados"), "TITULOS_DOCTORADO"),
+            ("Chalmers", get("chalmers"), "TITULOS_DOCTORADO")])
 
 elif mode != "UPV" and page == "Internacionalización":
     st.subheader("Movilidad estudiantil")
     show_movilidad(compare)
 
 elif mode != "UPV" and page == "Recursos académicos":
-    st.subheader("Recursos académicos")
     show_pdi(compare)
+    if compare:
+        st.subheader("Chalmers · docencia y doctorado")
+        chalmers(page, get, fmt_int)
     if mode == "KTH":
+        university_line("AÑO", "Doctorados concedidos", "Títulos", [("KTH", get("kth_doctorados"), "TITULOS_DOCTORADO")])
+        university_line("SEMESTRE", "Doctorandos activos en otoño", "Doctorandos", [("KTH", get("kth_doctorandos"), "DOCTORANDOS_HT")])
         university_line("CURSO", "Estudiantes equivalentes a tiempo completo", "HST",
                         [("KTH", get("kth_hst"), "HST_OFICIAL")])
 
 elif mode != "UPV" and page == "Presupuesto":
     st.subheader("Economía institucional")
     show_economia(compare)
+    if mode == "KTH":
+        university_line("AÑO", "Financiación de investigación y doctorado", "Euros", [("KTH", get("kth_investigacion"), "INGRESOS_INVESTIGACION_EUR")])
+    if compare:
+        st.subheader("Chalmers · ingresos institucionales")
+        chalmers(page, get, fmt_int)
 
 elif mode == "KTH" and page == "No desempleo":
-    st.subheader("No desempleo")
-    st.info("Los datos locales de KTH no incluyen un indicador de no desempleo.")
+    careers(mode)
 
 elif page == "Resumen general":
-    st.subheader("Evolución institucional")
     matricula = get("matricula_anual")
     pdi = get("pdi_anual")
     ratio = get("pdi_matricula")
@@ -233,10 +228,11 @@ elif page == "Resumen general":
         matricula = matricula.sort_values("CURSO")
         ultimo = matricula.iloc[-1]
         a, b, c = st.columns(3)
-        a.metric(f"Matrículas · {ultimo['CURSO']}", fmt_int(ultimo["ALUMNOS"]))
-        b.metric("Titulaciones (códigos únicos)", fmt_int(ultimo["TITULACIONES"]))
-        c.metric("Centros", fmt_int(ultimo["CENTROS"]))
+        a.metric(f"Matrículas · {ultimo['CURSO']}", fmt_int(ultimo["ALUMNOS"]), chart_data=matricula["ALUMNOS"].tolist(), chart_type="area")
+        b.metric("Titulaciones", fmt_int(ultimo["TITULACIONES"]), chart_data=matricula["TITULACIONES"].tolist(), chart_type="line")
+        c.metric("Centros", fmt_int(ultimo["CENTROS"]), chart_data=matricula["CENTROS"].tolist(), chart_type="line")
         plot(line(matricula, "CURSO", "ALUMNOS", "Evolución de matrículas", "Alumnos matriculados"))
+        records(matricula, "upv_matricula_anual.csv")
         plot(line(matricula, "CURSO", "TITULACIONES", "Evolución de titulaciones", "Códigos de titulación diferentes"))
     if pdi is not None and not pdi.empty:
         pdi = numeric(pdi, ["PDI_TOTAL"])
@@ -255,11 +251,11 @@ elif page == "Internacionalización":
         curso = st.selectbox("Curso académico", cursos, index=len(cursos)-1)
         d = df.loc[df["CURSO"] == curso].copy()
         centros = sorted(d["CENTRO"].dropna().astype(str).unique())
-        selected_centros = st.multiselect("Centros (vacío = todos)", centros)
+        selected_centros = st.multiselect("Centro", centros, placeholder="Todos los centros")
         if selected_centros:
             d = d[d["CENTRO"].isin(selected_centros)]
         titulaciones = sorted(d["TITULACION"].dropna().astype(str).unique())
-        selected_titles = st.multiselect("Titulaciones (vacío = todas)", titulaciones)
+        selected_titles = st.multiselect("Titulación", titulaciones, placeholder="Todas las titulaciones")
         if selected_titles:
             d = d[d["TITULACION"].isin(selected_titles)]
         valid = d.loc[
@@ -294,7 +290,7 @@ elif page == "Internacionalización":
             view.loc[good, "RATIO_MOVILIDAD_ENTRANTE"] = 100 * view.loc[good, "MOVILIDAD_ENTRANTE"] / view.loc[good, "NUMERO_ALUMNOS_MATRICULADOS"]
             view["RATIO_MOVILIDAD_ENTRANTE"] = pd.to_numeric(view["RATIO_MOVILIDAD_ENTRANTE"], errors="coerce")
             cols = ["CURSO", "COD_RUCT", "TITULACION", "CENTRO", "MOVILIDAD_ENTRANTE", "PORC_MOVILIDAD_SALIENTE", "NUMERO_ALUMNOS_MATRICULADOS", "RATIO_MOVILIDAD_ENTRANTE"]
-            download_csv(view[cols], f"upv_movilidad_{curso}.csv")
+            records(view[cols], f"upv_movilidad_{curso}.csv")
 
 elif page == "Recursos académicos":
     st.subheader("Personal docente e investigador")
@@ -305,7 +301,7 @@ elif page == "Recursos académicos":
         year = st.selectbox("Año", years, index=len(years)-1)
         d = df[df["AÑO"] == year].copy()
         colectivos = sorted(d["COLECTIVO"].dropna().astype(str).unique())
-        chosen = st.multiselect("Colectivo (vacío = todos)", colectivos)
+        chosen = st.multiselect("Colectivo", colectivos, placeholder="Todos los colectivos")
         if chosen:
             d = d[d["COLECTIVO"].isin(chosen)]
         st.metric("PDI registrado en la selección", fmt_int(d["CASOS"].sum()))
@@ -322,10 +318,26 @@ elif page == "Recursos académicos":
         departments = d.groupby("DEPARTAMENTO", as_index=False)["CASOS"].sum().sort_values("CASOS", ascending=False).head(15)
         if not departments.empty:
             plot(bar(departments.sort_values("CASOS"), "CASOS", "DEPARTAMENTO", "Departamentos con más PDI", "Personas", "", "h"))
-        download_csv(d, f"upv_pdi_{year}.csv")
+        records(d, f"upv_pdi_{year}.csv")
+    theses = get("tesis")
+    if theses is not None and not theses.empty:
+        st.subheader("Contribuciones científicas por tesis")
+        st.caption("Promedio publicado por programa de doctorado y curso académico.")
+        records(theses, "upv_contribuciones_por_tesis.csv")
 
 elif page == "Presupuesto":
-    st.subheader("Presupuesto y ejecución del gasto")
+    accounts = get("liquidacion")
+    if accounts is not None and not accounts.empty:
+        latest = accounts.sort_values("AÑO").iloc[-1]
+        left, right = st.columns(2)
+        left.metric(f"Gasto liquidado · {int(latest['AÑO'])}", fmt_eur(latest["GASTO_EJECUTADO"]))
+        right.metric(f"Ingresos reconocidos · {int(latest['AÑO'])}", fmt_eur(latest["INGRESOS_RECONOCIDOS"]))
+        display = accounts.rename(columns={"GASTO_EJECUTADO": "Gasto liquidado", "INGRESOS_RECONOCIDOS": "Ingresos reconocidos"})
+        series = display.melt(id_vars="AÑO", var_name="Indicador", value_name="Euros")
+        plot(line(series, "AÑO", "Euros", "Liquidación del ejercicio", "Euros", color="Indicador"))
+        records(display, "upv_liquidacion.csv")
+        st.caption("Euros corrientes. [Cuentas anuales UPV 2024, cuadros de liquidación de gastos e ingresos](https://www.upv.es/entidades/ger/download/19353)")
+    st.subheader("Detalle presupuestario por capítulo")
     annual = get("presupuesto_anual")
     detail = get("presupuesto")
     per_student = get("presupuesto_matricula")
@@ -341,6 +353,7 @@ elif page == "Presupuesto":
         c.metric("Ejecución presupuestaria", fmt_pct(cur["EJECUCION_PCT"]))
         series = annual.melt(id_vars="AÑO", value_vars=["PRESUPUESTO_DEFINITIVO", "GASTO_EJECUTADO"], var_name="Indicador", value_name="Euros")
         plot(line(series, "AÑO", "Euros", "Evolución de presupuesto y gasto", "Euros", color="Indicador"))
+        records(annual, "upv_presupuesto_anual.csv")
         if detail is not None:
             detail = numeric(detail, ["OBLIGACIONES_RECONOCIDAS_NETAS_EUR", "PRESUPUESTO_DEFINITIVO_EUR"])
             d = detail[detail["AÑO"] == year]
@@ -352,20 +365,21 @@ elif page == "Presupuesto":
             plot(line(per_student.sort_values("AÑO"), "AÑO", "GASTO_POR_MATRICULA", "Gasto ejecutado por matrícula", "Euros / matrícula"))
 
 elif page == "No desempleo":
-    st.subheader("Porcentaje de no desempleados por titulación y centro")
+    st.caption("UPV publica porcentajes de no desempleo por titulación y centro. La media asigna el mismo peso a cada registro.")
     if compare:
-        st.info("Esta sección muestra los resultados de UPV. Los datos locales de KTH no incluyen este indicador.")
+        careers(mode)
+        st.subheader("UPV · no desempleo por titulación")
     df = get("no_desempleo")
     if df is not None and not df.empty:
         df = numeric(df, ["P_NO_DESEMPLEADOS"])
         # Solo filas presentes en la fuente, incluso si en futuras entregas tienen nulos.
         df = df[df["ARCHIVO_NO_DESEMPLEO"].notna()].copy()
         centros = sorted(df["CENTRO"].dropna().unique())
-        selected_centros = st.multiselect("Centros (vacío = todos)", centros)
+        selected_centros = st.multiselect("Centro", centros, placeholder="Todos los centros")
         if selected_centros:
             df = df[df["CENTRO"].isin(selected_centros)]
         titles = sorted(df["TITULACION"].dropna().unique())
-        selected_titles = st.multiselect("Titulaciones (vacío = todas)", titles)
+        selected_titles = st.multiselect("Titulación", titles, placeholder="Todas las titulaciones")
         if selected_titles:
             df = df[df["TITULACION"].isin(selected_titles)]
         cursos = course_order(df["CURSO"])
@@ -395,4 +409,4 @@ elif page == "No desempleo":
                     fig.update_yaxes(title="Registros")
                     plot(fig)
             columns = ["CURSO", "COD_RUCT", "TITULACION", "CENTRO", "P_NO_DESEMPLEADOS", "ARCHIVO_NO_DESEMPLEO"]
-            download_csv(d[columns], f"upv_no_desempleo_{curso}.csv")
+            records(d[columns], f"upv_no_desempleo_{curso}.csv")
