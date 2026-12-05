@@ -90,3 +90,7 @@ Desarrollar un sistema de *benchmarking* basado en datos abiertos que permita ca
 - **Analizar la evolución temporal** de los principales indicadores y estudiar las relaciones entre variables.
 - **Aplicar técnicas de ciencia de datos**, como análisis de componentes principales (PCA) y clustering, para identificar perfiles institucionales.
 - **Desarrollar visualizaciones interactivas** que faciliten la interpretación y comparación de resultados.
+
+### Lectura simultánea de las tres universidades
+
+Cada sección de Comparar abre con tres columnas institucionales. Cada columna identifica su unidad y cobertura temporal. En inserción laboral se muestra la media de no desempleo de UPV junto con el establecimiento laboral de doctores en tecnología de KTH y Chalmers. El gráfico permite consultar los grupos y periodos en el cursor. El desglose sueco corresponde a doctores titulados en 2013–2018, observados tres años después de la graduación. Las cuatro observaciones y los tamaños de grupo publicados se conservan en [uka_insercion_doctoral.csv](data/processed/uka_insercion_doctoral.csv). [UKÄ, tabla B2, página 53](https://www.uka.se/download/18.653ab7301938b09fa4bbc/1733817225075/Doktorsexaminerades%20etablering%20p%C3%A5%20arbetsmarknaden%20-%20Examinerade%202013-2020.pdf#page=53)

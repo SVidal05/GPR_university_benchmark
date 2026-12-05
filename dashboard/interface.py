@@ -23,10 +23,10 @@ def navigation():
     st.html(Path(__file__).with_name("styles.css"))
     with st.sidebar:
         st.html('<div class="brand"><b>GPR</b><span>Observatorio<br>universitario</span></div>')
-        mode = st.selectbox("Institución", PROFILES, key="institution")
-        page = st.radio("Explorar", list(SECTIONS), format_func=SECTIONS.get, key="section")
+        mode = st.selectbox("Institución", PROFILES, key="institution", bind="query-params")
+        page = st.radio("Explorar", list(SECTIONS), format_func=SECTIONS.get, key="section", bind="query-params")
     name, location = PROFILES[mode]
-    st.html(f'<header class="mast"><div class="location">{location}</div><h1>{name}</h1></header>')
+    st.html(f'<header class="mast"><div class="mast-copy"><div class="location">{location}</div><h1>{name}</h1></div><div class="atlas-lines" aria-hidden="true"></div></header>')
     route = (mode, page)
     if st.session_state.get("last_route") != route:
         st.session_state.last_route = route

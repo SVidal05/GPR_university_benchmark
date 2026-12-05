@@ -32,6 +32,13 @@ def run(args):
                 assert page.get_by_test_id("stMetric").count() or page.get_by_test_id("stPlotlyChart").count()
                 assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
                 assert page.get_by_test_id("stMain").evaluate("(e) => e.scrollTop") < 20, (mode, name)
+                if mode == "Comparar":
+                    expect(page.locator(".institution-readout header strong")).to_have_text(["UPV", "KTH", "Chalmers"])
+                    expect(page.locator(".institution-readout").last).to_be_in_viewport()
+                if mode in ("KTH", "Chalmers", "Comparar") and index == 4:
+                    title = "Resultados por población e indicador" if mode == "Comparar" else "Establecimiento laboral por área doctoral"
+                    expect(page.get_by_text(title, exact=True)).to_be_visible()
+                    expect(page.get_by_test_id("stPlotlyChart").first.locator(".barlayer .trace")).to_have_count(3 if mode == "Comparar" else 1)
                 page.screenshot(path=args.output / f"{mode.lower()}-{index + 1}.png")
                 if mode == "UPV" and index == 1:
                     select = page.get_by_role("combobox", name="Curso académico")

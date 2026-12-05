@@ -11,6 +11,7 @@ import plotly.express as px
 import streamlit as st
 
 from dashboard.charts import PALETTES, UNIVERSITY_COLORS, bar, line
+from dashboard.comparison import labor_snapshot, snapshot
 from dashboard.data_loader import FILES, course_order, load_table, numeric
 from dashboard.interface import navigation, plot, records
 from dashboard.nordic import careers, chalmers
@@ -72,17 +73,12 @@ def show_matricula(compare):
     kth = get("kth_matricula")
     series = [("UPV", upv, "ALUMNOS"), ("KTH", kth, "ALUMNOS_REGISTRADOS")]
     available = [(name, df, column) for name, df, column in series if df is not None and not df.empty]
-    if available:
-        cards = st.columns(len(available) + int(compare))
+    if available and not compare:
+        cards = st.columns(len(available))
         for card, (name, df, column) in zip(cards, available):
             latest = numeric(df, [column]).sort_values("CURSO").iloc[-1]
             label = "Matrículas" if name == "UPV" else "Estudiantes registrados"
             card.metric(f"{name} · {label.lower()} · {latest['CURSO']}", fmt_int(latest[column]))
-        if compare:
-            ch = get("chalmers")
-            if ch is not None and not ch.empty:
-                row = ch.dropna(subset=["HST"]).sort_values("AÑO").iloc[-1]
-                cards[-1].metric(f"Chalmers · equivalentes a tiempo completo · {int(row['AÑO'])}", fmt_int(row["HST"]))
     university_line("CURSO", "Evolución de la matrícula", "Recuento", series)
     if compare:
         st.caption("UPV suma matrículas por titulación. KTH cuenta estudiantes registrados de grado y máster.")
@@ -179,6 +175,12 @@ def show_economia(compare):
 mode, page = navigation()
 compare = mode == "Comparar"
 palette = PALETTES["UPV"]
+if compare:
+    if page == "No desempleo":
+        labor_snapshot(get)
+        st.caption("UPV resume registros por titulación y centro. KTH y Chalmers comparten la definición de UKÄ, la cohorte doctoral y el seguimiento a tres años.")
+    else:
+        snapshot(page, get)
 
 if mode == "Chalmers":
     chalmers(page, get, fmt_int)
@@ -216,7 +218,7 @@ elif mode != "UPV" and page == "Presupuesto":
         chalmers(page, get, fmt_int)
 
 elif mode == "KTH" and page == "No desempleo":
-    careers(mode)
+    careers(mode, get)
 
 elif page == "Resumen general":
     matricula = get("matricula_anual")
@@ -367,7 +369,7 @@ elif page == "Presupuesto":
 elif page == "No desempleo":
     st.caption("UPV publica porcentajes de no desempleo por titulación y centro. La media asigna el mismo peso a cada registro.")
     if compare:
-        careers(mode)
+        careers(mode, get)
         st.subheader("UPV · no desempleo por titulación")
     df = get("no_desempleo")
     if df is not None and not df.empty:
