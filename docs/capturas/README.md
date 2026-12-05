@@ -9,3 +9,5 @@
 | Inserción laboral | [Escritorio](upv-5.png) · [Móvil](movil/upv-5.png) | [Escritorio](kth-5.png) · [Móvil](movil/kth-5.png) | [Escritorio](chalmers-5.png) · [Móvil](movil/chalmers-5.png) | [Escritorio](comparar-5.png) · [Móvil](movil/comparar-5.png) |
 
 Capturas tomadas con Playwright en Edge a 1440 × 900 y 390 × 900 píxeles. Cada imagen muestra el primer encuadre de la sección.
+
+Detalle de la gráfica de gastos de 2019 a 2024 en [escritorio](comparar-gastos.png) y [móvil](movil/comparar-gastos.png).

@@ -46,14 +46,18 @@ def run(args):
                         tops = [chart.bounding_box()["y"] for chart in charts.all()]
                         assert max(tops) - min(tops) < 3, tops
                 if mode == "Comparar" and index == 3:
-                    chart = page.locator(".st-key-common_income").get_by_test_id("stPlotlyChart")
-                    expect(chart).to_have_count(1)
-                    expect(chart.locator(".legendtext")).to_have_text(["UPV", "KTH", "Chalmers"])
-                    traces = chart.locator(".scatterlayer .trace")
-                    expect(traces).to_have_count(3)
-                    for trace in traces.all():
-                        expect(trace.locator(".point")).to_have_count(6)
-                    expect(chart.locator(".xtick text")).to_have_text([str(year) for year in range(2019, 2025)])
+                    for key in ("common_income", "common_expenses"):
+                        chart = page.locator(f".st-key-{key}").get_by_test_id("stPlotlyChart")
+                        expect(chart).to_have_count(1)
+                        expect(chart.locator(".legendtext")).to_have_text(["UPV", "KTH", "Chalmers"])
+                        traces = chart.locator(".scatterlayer .trace")
+                        expect(traces).to_have_count(3)
+                        for trace in traces.all():
+                            expect(trace.locator(".point")).to_have_count(6)
+                        expect(chart.locator(".xtick text")).to_have_text([str(year) for year in range(2019, 2025)])
+                    chart.scroll_into_view_if_needed()
+                    chart.screenshot(path=args.output / "comparar-gastos.png")
+                    page.get_by_test_id("stMain").evaluate("(e) => e.scrollTo({top: 0, behavior: 'instant'})")
                 if mode in ("KTH", "Chalmers", "Comparar") and index == 4:
                     title = "Resultados por población e indicador" if mode == "Comparar" else "Establecimiento laboral por área doctoral"
                     expect(page.get_by_text(title, exact=True)).to_be_visible()

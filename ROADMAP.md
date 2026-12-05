@@ -42,3 +42,7 @@ Las seis fases del plan se han ejecutado. La rama de entrega es `codex/observato
 ## Cobertura pendiente
 
 Ampliar la serie de movilidad de Chalmers a cursos anteriores a 2023-24 requiere incorporar las memorias previas. Una comparación longitudinal de empleo requiere cohortes equivalentes y una ventana de seguimiento común. Para UPV, el desglose presupuestario descargado por capítulo llega a 2019 y la liquidación institucional a 2024.
+
+## Comparativa de gastos de 2019 a 2024
+
+Se incorporaron los gastos consolidados de Chalmers y su conversión al cambio medio de cada año. Playwright verificó las tres series, los seis ejercicios y las leyendas en las gráficas de ingresos y gastos en escritorio y móvil. [Fuentes y criterio contable](data/processed/chalmers/README.md) · [Capturas](docs/capturas/README.md)

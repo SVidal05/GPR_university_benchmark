@@ -56,15 +56,22 @@ def snapshot(page, get):
     st.html('<div class="comparison-board">' + "".join(cards) + "</div>")
 
 
-def common_income(upv, kth, chalmers, rates):
-    """Ingresos en millones de euros para ejercicios con tres observaciones y cambio válido."""
+FINANCIAL_COLUMNS = {
+    "ingresos": ("INGRESOS_RECONOCIDOS", "INGRESOS_TOTALES_EUR", "INGRESOS_GRUPO_MSEK"),
+    "gastos": ("GASTO_EJECUTADO", "GASTO_TOTAL_EUR", "GASTOS_GRUPO_MSEK"),
+}
+
+
+def common_finances(upv, kth, chalmers, rates, measure):
+    """Importes en millones de euros para ejercicios con tres observaciones y cambio válido."""
     if any(frame is None for frame in (upv, kth, chalmers, rates)):
         return pd.DataFrame()
+    upv_col, kth_col, chalmers_col = FINANCIAL_COLUMNS[measure]
     rate = rates.set_index("AÑO")["SEK_POR_EUR"]
-    sek = chalmers.set_index("AÑO")["INGRESOS_GRUPO_MSEK"]
+    sek = chalmers.set_index("AÑO")[chalmers_col]
     aligned = pd.concat({
-        "UPV": upv.set_index("AÑO")["INGRESOS_RECONOCIDOS"] / 1_000_000,
-        "KTH": kth.set_index("AÑO")["INGRESOS_TOTALES_EUR"] / 1_000_000,
+        "UPV": upv.set_index("AÑO")[upv_col] / 1_000_000,
+        "KTH": kth.set_index("AÑO")[kth_col] / 1_000_000,
         "Chalmers": sek / rate.where(rate.gt(0)),
         "Chalmers (MSEK)": sek,
         "SEK por EUR": rate,
@@ -72,25 +79,28 @@ def common_income(upv, kth, chalmers, rates):
     return aligned.dropna().sort_index().reset_index()
 
 
-def income_comparison(get):
-    data = common_income(get("liquidacion"), get("kth_economia"), get("chalmers"), get("cambio_anual"))
+def finance_comparison(get, measure):
+    data = common_finances(get("liquidacion"), get("kth_economia"), get("chalmers"), get("cambio_anual"), measure)
     if data.empty:
-        st.info("Aún no hay un ejercicio con ingresos de las tres universidades y tipo de cambio disponible.")
+        st.info(f"Aún no hay un ejercicio con {measure} de las tres universidades y tipo de cambio disponible.")
         return
-    latest = data.iloc[-1]
-    labels = ("Ingresos reconocidos", "Ingresos de actividad", "Ingresos de explotación del grupo")
-    cards = [card(name, label, f"{latest[name]:.1f}".replace(".", ",") + " M€",
-                  int(latest["AÑO"]), "") for name, label in zip(CITY, labels)]
-    st.html('<div class="comparison-board">' + "".join(cards) + "</div>")
+    if measure == "ingresos":
+        latest = data.iloc[-1]
+        labels = ("Ingresos reconocidos", "Ingresos de actividad", "Ingresos de explotación del grupo")
+        cards = [card(name, label, f"{latest[name]:.1f}".replace(".", ",") + " M€",
+                      int(latest["AÑO"]), "") for name, label in zip(CITY, labels)]
+        st.html('<div class="comparison-board">' + "".join(cards) + "</div>")
     values = data.melt(id_vars="AÑO", value_vars=list(CITY), var_name="Universidad", value_name="Millones de euros")
-    fig = line(values, "AÑO", "Millones de euros", "Evolución de los ingresos", "Millones de euros",
+    fig = line(values, "AÑO", "Millones de euros", f"Evolución de los {measure}", "Millones de euros",
                color="Universidad", color_map=UNIVERSITY_COLORS)
     fig.update_xaxes(title="Ejercicio", tickmode="array", tickvals=data["AÑO"])
     fig.update_traces(hovertemplate="%{y:.2f} M€<extra>%{fullData.name}</extra>")
-    with st.container(key="common_income"):
+    with st.container(key="common_income" if measure == "ingresos" else "common_expenses"):
         plot(fig)
+        if measure == "gastos":
+            st.caption("UPV recoge obligaciones presupuestarias reconocidas; KTH, gastos de actividad; y Chalmers, gastos de explotación del grupo consolidado.")
         st.caption("Chalmers se convierte de millones de coronas a millones de euros dividiendo por las coronas por euro de cada ejercicio. La tabla incluye el importe original y el cambio medio anual utilizado.")
-        records(data.rename(columns={name: f"{name} (M€)" for name in CITY}), "ingresos_ejercicios_comunes.csv")
+        records(data.rename(columns={name: f"{name} (M€)" for name in CITY}), f"{measure}_ejercicios_comunes.csv")
 
 
 def comparison_trends(page, get):

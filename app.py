@@ -13,7 +13,7 @@ import streamlit as st
 from dashboard.charts import PALETTES, UNIVERSITY_COLORS, bar, line
 from dashboard.comparison import (
     comparison_trends,
-    income_comparison,
+    finance_comparison,
     labor_snapshot,
     snapshot,
 )
@@ -128,27 +128,9 @@ def show_movilidad(compare):
         university_line("CURSO", "Movilidad saliente", "Estudiantes enviados", kth_outgoing)
 
 
-def show_economia(compare):
+def show_economia_kth():
     kth = get("kth_economia")
-    if compare:
-        upv = get("presupuesto_anual")
-        recent = get("liquidacion")
-        if recent is not None:
-            upv = pd.concat([upv, recent], ignore_index=True).drop_duplicates("AÑO", keep="last")
-        if upv is not None and kth is not None:
-            years = set(upv["AÑO"].dropna()) & set(kth["AÑO"].dropna())
-            upv = upv[upv["AÑO"].isin(years)]
-            kth = kth[kth["AÑO"].isin(years)]
-        st.caption(
-            "UPV presenta obligaciones presupuestarias reconocidas. "
-            "KTH presenta gastos contables de su cuenta de resultados."
-        )
-        left, right = st.columns(2)
-        with left:
-            university_line("AÑO", "UPV · Gasto ejecutado", "Euros", [("UPV", upv, "GASTO_EJECUTADO")])
-        with right:
-            university_line("AÑO", "KTH · Gasto contable de actividad", "Euros", [("KTH", kth, "GASTO_TOTAL_EUR")])
-    elif kth is None or kth.empty:
+    if kth is None or kth.empty:
         st.info("No hay datos locales de la cuenta de resultados de KTH.")
     else:
         columns = {
@@ -176,7 +158,7 @@ if compare:
         labor_snapshot(get)
         st.caption("UPV resume registros por titulación y centro. KTH y Chalmers comparten la definición de UKÄ, la cohorte doctoral y el seguimiento a tres años.")
     elif page == "Presupuesto":
-        income_comparison(get)
+        finance_comparison(get, "ingresos")
     else:
         snapshot(page, get)
 
@@ -211,11 +193,10 @@ elif mode != "UPV" and page == "Recursos académicos":
 
 elif mode != "UPV" and page == "Presupuesto":
     if compare:
-        st.subheader("Gasto ejecutado y contable")
+        finance_comparison(get, "gastos")
     else:
         st.subheader("Economía institucional")
-    show_economia(compare)
-    if mode == "KTH":
+        show_economia_kth()
         university_line("AÑO", "Financiación de investigación y doctorado", "Euros", [("KTH", get("kth_investigacion"), "INGRESOS_INVESTIGACION_EUR")])
 
 elif mode == "KTH" and page == "No desempleo":

@@ -33,15 +33,25 @@ class DashboardDataTests(unittest.TestCase):
     def test_income_converts_each_common_year_at_its_own_rate(self):
         import pandas as pd
 
-        from dashboard.comparison import common_income
+        from dashboard.comparison import common_finances
 
         years = [2021, 2022, 2023, 2024, 2025]
         upv = pd.DataFrame({"AÑO": years, "INGRESOS_RECONOCIDOS": [2_000_000] * 5})
         kth = pd.DataFrame({"AÑO": years[1:], "INGRESOS_TOTALES_EUR": [3_000_000] * 4})
         chalmers = pd.DataFrame({"AÑO": years, "INGRESOS_GRUPO_MSEK": [120, 120, None, 120, 120]})
         rates = pd.DataFrame({"AÑO": years, "SEK_POR_EUR": [10, 10, 10, 12, 0]})
-        result = common_income(upv, kth, chalmers, rates)
+        result = common_finances(upv, kth, chalmers, rates, "ingresos")
         self.assertEqual(result["AÑO"].tolist(), [2022, 2024])
         self.assertEqual(result["Chalmers"].tolist(), [12, 10])
         self.assertEqual(result["UPV"].tolist(), [2, 2])
         self.assertEqual(result["KTH"].tolist(), [3, 3])
+
+    def test_expense_series_matches_consolidated_accounts(self):
+        from dashboard.comparison import common_finances
+
+        frames = [data_loader.load_table(key) for key in ("liquidacion", "kth_economia", "chalmers", "cambio_anual")]
+        expenses = common_finances(*frames, "gastos")
+        self.assertEqual(expenses["AÑO"].tolist(), list(range(2019, 2025)))
+        self.assertEqual(expenses["Chalmers (MSEK)"].tolist(), [4191.307, 4205.332, 3821.797, 4002.093, 4237.491, 4551.193])
+        self.assertAlmostEqual(expenses.iloc[-1]["Chalmers"], 4551.193 / 11.433)
+        self.assertAlmostEqual(expenses.iloc[-1]["UPV"], 457.07256658)
