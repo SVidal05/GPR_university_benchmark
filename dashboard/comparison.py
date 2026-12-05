@@ -4,7 +4,8 @@ from html import escape
 import pandas as pd
 import streamlit as st
 
-from dashboard.charts import UNIVERSITY_COLORS
+from dashboard.charts import UNIVERSITY_COLORS, line
+from dashboard.interface import plot, records
 
 # Tabla, periodo, columna de valores, etiqueta y divisor de unidad.
 MEASURES = {
@@ -58,6 +59,38 @@ def snapshot(page, get):
         number = f"{series.iloc[-1]:,.0f}".replace(",", ".")
         cards.append(card(name, label, number, f"{series.index[0]} — {series.index[-1]}", graphic))
     st.html('<div class="comparison-board">' + "".join(cards) + "</div>")
+
+
+def comparison_trends(page, get):
+    heading, units = {
+        "Resumen general": ("Evolución de la matrícula", ("Matrículas", "Estudiantes", "Equivalentes a tiempo completo")),
+        "Recursos académicos": ("Evolución del personal académico", ("Personas · PDI", "Personas · PDI", "Docentes")),
+        "Presupuesto": ("Evolución de los ingresos", ("Millones de euros", "Millones de euros", "Millones de SEK")),
+    }[page]
+    st.subheader(heading)
+    with st.container(key="comparison_trends_" + MEASURES[page][0][2]):
+        panels = st.columns(3)
+        for panel, name, measure, unit in zip(panels, CITY, MEASURES[page], units):
+            key, period, column, label, divisor = measure
+            with panel:
+                frame = get(key)
+                if frame is None or frame.empty:
+                    st.caption(f"{name} · Sin observaciones")
+                    continue
+                data = frame[[period, column]].dropna().sort_values(period).copy()
+                if data.empty:
+                    st.caption(f"{name} · Sin observaciones")
+                    continue
+                data[column] = data[column] / divisor
+                fig = line(data, period, column, name, unit, palette=[UNIVERSITY_COLORS[name]])
+                # Cursos y años discretos. Mantener el último periodo visible en paneles estrechos.
+                ticks = data[period].unique().tolist()
+                fig.update_xaxes(type="category", tickmode="array", tickvals=list(dict.fromkeys(
+                    [ticks[0], ticks[len(ticks) // 2], ticks[-1]])),
+                    title="Curso académico" if period == "CURSO" else "Año natural")
+                fig.update_traces(hovertemplate="%{x}<br>%{y:,.2f} " + unit + "<extra>" + name + "</extra>")
+                plot(fig)
+                records(data.rename(columns={column: label}), f"{key}_{column}.csv")
 
 
 def labor_snapshot(get):

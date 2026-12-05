@@ -11,7 +11,7 @@ import plotly.express as px
 import streamlit as st
 
 from dashboard.charts import PALETTES, UNIVERSITY_COLORS, bar, line
-from dashboard.comparison import labor_snapshot, snapshot
+from dashboard.comparison import comparison_trends, labor_snapshot, snapshot
 from dashboard.data_loader import FILES, course_order, load_table, numeric
 from dashboard.interface import navigation, plot, records
 from dashboard.nordic import careers, chalmers
@@ -68,30 +68,21 @@ def university_line(period, title, label, series):
     records(data, f"{period}_{title}.csv")
 
 
-def show_matricula(compare):
-    upv = get("matricula_anual") if compare else None
+def show_kth_matricula():
     kth = get("kth_matricula")
-    series = [("UPV", upv, "ALUMNOS"), ("KTH", kth, "ALUMNOS_REGISTRADOS")]
-    available = [(name, df, column) for name, df, column in series if df is not None and not df.empty]
-    if available and not compare:
-        cards = st.columns(len(available))
-        for card, (name, df, column) in zip(cards, available):
-            latest = numeric(df, [column]).sort_values("CURSO").iloc[-1]
-            label = "Matrículas" if name == "UPV" else "Estudiantes registrados"
-            card.metric(f"{name} · {label.lower()} · {latest['CURSO']}", fmt_int(latest[column]))
-    university_line("CURSO", "Evolución de la matrícula", "Recuento", series)
-    if compare:
-        st.caption("UPV suma matrículas por titulación. KTH cuenta estudiantes registrados de grado y máster.")
+    if kth is not None and not kth.empty:
+        latest = numeric(kth, ["ALUMNOS_REGISTRADOS"]).sort_values("CURSO").iloc[-1]
+        st.metric(f"KTH · estudiantes registrados · {latest['CURSO']}", fmt_int(latest["ALUMNOS_REGISTRADOS"]))
+    university_line("CURSO", "Evolución de la matrícula", "Estudiantes registrados",
+                    [("KTH", kth, "ALUMNOS_REGISTRADOS")])
 
 
 def show_pdi(compare):
-    upv = get("pdi_anual") if compare else None
-    university_line(
-        "AÑO", "Personal docente e investigador", "Recuento",
-        [("UPV", upv, "PDI_TOTAL"), ("KTH", get("kth_pdi"), "PDI_TOTAL_PERSONAS")],
-    )
     if compare:
-        st.caption("Los recuentos se publican según las categorías de personal de cada fuente.")
+        comparison_trends("Recursos académicos", get)
+    else:
+        university_line("AÑO", "Personal docente e investigador", "Personas",
+                        [("KTH", get("kth_pdi"), "PDI_TOTAL_PERSONAS")])
 
 
 def show_movilidad(compare):
@@ -186,7 +177,10 @@ if mode == "Chalmers":
     chalmers(page, get, fmt_int)
 
 elif mode != "UPV" and page == "Resumen general":
-    show_matricula(compare)
+    if compare:
+        comparison_trends(page, get)
+    else:
+        show_kth_matricula()
     show_pdi(compare)
     if compare:
         university_line("AÑO", "Doctorados concedidos", "Títulos", [
@@ -209,7 +203,11 @@ elif mode != "UPV" and page == "Recursos académicos":
                         [("KTH", get("kth_hst"), "HST_OFICIAL")])
 
 elif mode != "UPV" and page == "Presupuesto":
-    st.subheader("Economía institucional")
+    if compare:
+        comparison_trends(page, get)
+        st.subheader("Gasto ejecutado y contable")
+    else:
+        st.subheader("Economía institucional")
     show_economia(compare)
     if mode == "KTH":
         university_line("AÑO", "Financiación de investigación y doctorado", "Euros", [("KTH", get("kth_investigacion"), "INGRESOS_INVESTIGACION_EUR")])

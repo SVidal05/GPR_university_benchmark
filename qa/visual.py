@@ -35,6 +35,16 @@ def run(args):
                 if mode == "Comparar":
                     expect(page.locator(".institution-readout header strong")).to_have_text(["UPV", "KTH", "Chalmers"])
                     expect(page.locator(".institution-readout").last).to_be_in_viewport()
+                if mode == "Comparar" and index in (0, 2, 3):
+                    group = page.locator('[class*="st-key-comparison_trends_"]').first
+                    charts = group.get_by_test_id("stPlotlyChart")
+                    expect(charts).to_have_count(3)
+                    expect(group.locator("strong")).to_have_text(["UPV", "KTH", "Chalmers"])
+                    for chart in charts.all():
+                        expect(chart.locator(".scatterlayer .trace")).to_have_count(1)
+                    if args.width >= 1200:
+                        tops = [chart.bounding_box()["y"] for chart in charts.all()]
+                        assert max(tops) - min(tops) < 3, tops
                 if mode in ("KTH", "Chalmers", "Comparar") and index == 4:
                     title = "Resultados por población e indicador" if mode == "Comparar" else "Establecimiento laboral por área doctoral"
                     expect(page.get_by_text(title, exact=True)).to_be_visible()
