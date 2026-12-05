@@ -1,0 +1,7 @@
+# Cobertura institucional de Chalmers
+
+Las fichas institucionales publican HST (equivalentes a tiempo completo), docentes, doctorandos activos, ingresos consolidados y financiación de docencia e investigación de Chalmers tekniska högskola AB. Los importes se expresan en millones de coronas suecas. La suma de los dos conceptos de la universidad tiene un perímetro distinto del consolidado del grupo. Cada observación corresponde a un año natural. [Ficha de 2024](https://www.chalmers.se/en/about-chalmers/key-facts-about-chalmers/) · [Ficha de 2025](https://www.chalmers.se/om-chalmers/chalmers-i-siffror/)
+
+Los doctorados concedidos y los doctorandos con actividad de al menos el 1 % durante el segundo semestre proceden del cuadro Forskarutbildning. Los años sin observación permanecen vacíos. [Memoria de 2025](https://cms.www.chalmers.se/Media/4e0gsezm/chalmers-ar-2025_webb_tillganglig.pdf)
+
+Para intercambio se suman los totales de otoño (HT) y primavera siguiente (VT) del cuadro Organiserade utbyten med andra länder. En 2023-24 se recibieron 368 + 264 y salieron 307 + 157. En 2024-25 se recibieron 414 + 275 y salieron 310 + 183. Son participaciones semestrales agregadas. Una persona puede participar en ambos semestres. [Memoria de 2024](https://cms.www.chalmers.se/Media/okvnfvik/chalmers-ar-2024.pdf) · [Memoria de 2025](https://cms.www.chalmers.se/Media/4e0gsezm/chalmers-ar-2025_webb_tillganglig.pdf)

@@ -20,6 +20,9 @@ FILES = {
     "movilidad": "upv_titulaciones_eda.csv",
     "cobertura": "cobertura_por_curso.csv",
     "cobertura_completa": "cobertura_completa.csv",
+    "chalmers": "chalmers/anual.csv",
+    "chalmers_movilidad": "chalmers/movilidad.csv",
+    "kth_doctorados": "kth/kth_doctorados.csv",
     "kth_matricula": "kth/kth_matricula.csv",
     "kth_pdi": "kth/kth_pdi.csv",
     "kth_hst": "kth/kth_hst.csv",
@@ -42,6 +45,9 @@ REQUIRED_COLUMNS = {
     "movilidad": {"COD_RUCT", "TITULACION", "CENTRO", "CURSO", "MOVILIDAD_ENTRANTE", "PORC_MOVILIDAD_SALIENTE", "NUMERO_ALUMNOS_MATRICULADOS"},
     "cobertura": {"CURSO", "TOTAL_REGISTROS", "CON_MATRICULA_PCT", "CON_MOVILIDAD_ENTRANTE_PCT", "CON_MOVILIDAD_SALIENTE_PCT"},
     "cobertura_completa": {"CURSO", "TOTAL", "COMPLETOS", "COBERTURA_COMPLETA_PCT"},
+    "chalmers": {"AÑO", "HST", "DOCENTES", "DOCTORANDOS", "TITULOS_DOCTORADO", "INGRESOS_GRUPO_MSEK", "DOCENCIA_MSEK", "INVESTIGACION_MSEK"},
+    "chalmers_movilidad": {"CURSO", "MOVILIDAD_ENTRANTE", "MOVILIDAD_SALIENTE"},
+    "kth_doctorados": {"AÑO", "TITULOS_DOCTORADO"},
     "kth_matricula": {"CURSO", "ALUMNOS_REGISTRADOS"},
     "kth_pdi": {"AÑO", "PDI_TOTAL_PERSONAS"},
     "kth_hst": {"CURSO", "HST_OFICIAL"},
@@ -50,7 +56,7 @@ REQUIRED_COLUMNS = {
     "kth_economia": {"AÑO", "GASTO_TOTAL_EUR", "INGRESOS_TOTALES_EUR", "GASTO_PERSONAL_EUR"},
 }
 
-@st.cache_data(show_spinner=False)
+@st.cache_data(show_spinner="Cargando indicadores…")
 def load_table(key: str) -> pd.DataFrame | None:
     """Carga un CSV desde el proyecto, sin consultar internet ni ejecutar notebooks."""
     path = DATA_DIR / FILES[key]
