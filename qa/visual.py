@@ -49,7 +49,11 @@ def run(args):
                     chart = page.locator(".st-key-common_income").get_by_test_id("stPlotlyChart")
                     expect(chart).to_have_count(1)
                     expect(chart.locator(".legendtext")).to_have_text(["UPV", "KTH", "Chalmers"])
-                    expect(chart.locator(".barlayer .trace")).to_have_count(3)
+                    traces = chart.locator(".scatterlayer .trace")
+                    expect(traces).to_have_count(3)
+                    for trace in traces.all():
+                        expect(trace.locator(".point")).to_have_count(6)
+                    expect(chart.locator(".xtick text")).to_have_text([str(year) for year in range(2019, 2025)])
                 if mode in ("KTH", "Chalmers", "Comparar") and index == 4:
                     title = "Resultados por población e indicador" if mode == "Comparar" else "Establecimiento laboral por área doctoral"
                     expect(page.get_by_text(title, exact=True)).to_be_visible()

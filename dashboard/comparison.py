@@ -2,7 +2,6 @@
 from html import escape
 
 import pandas as pd
-import plotly.express as px
 import streamlit as st
 
 from dashboard.charts import UNIVERSITY_COLORS, line
@@ -79,20 +78,15 @@ def income_comparison(get):
         st.info("Aún no hay un ejercicio con ingresos de las tres universidades y tipo de cambio disponible.")
         return
     latest = data.iloc[-1]
-    labels = ("Ingresos reconocidos", "Ingresos de actividad", "Ingresos consolidados del grupo")
+    labels = ("Ingresos reconocidos", "Ingresos de actividad", "Ingresos de explotación del grupo")
     cards = [card(name, label, f"{latest[name]:.1f}".replace(".", ",") + " M€",
                   int(latest["AÑO"]), "") for name, label in zip(CITY, labels)]
     st.html('<div class="comparison-board">' + "".join(cards) + "</div>")
     values = data.melt(id_vars="AÑO", value_vars=list(CITY), var_name="Universidad", value_name="Millones de euros")
-    values["AÑO"] = values["AÑO"].astype(int).astype(str)
-    fig = px.bar(values, x="AÑO", y="Millones de euros", color="Universidad", barmode="group",
-                 text="Millones de euros", color_discrete_map=UNIVERSITY_COLORS,
-                 title="Ingresos en los ejercicios comunes", labels={"AÑO": "Ejercicio"})
-    fig.update_xaxes(type="category")
-    fig.update_traces(texttemplate="%{y:.1f} M€", textposition="outside", cliponaxis=False,
-                      hovertemplate="%{x} · %{y:.2f} M€<extra>%{fullData.name}</extra>")
-    fig.update_layout(legend_title_text="", bargap=.32)
-    fig.update_yaxes(range=[0, values["Millones de euros"].max() * 1.16 or 1])
+    fig = line(values, "AÑO", "Millones de euros", "Evolución de los ingresos", "Millones de euros",
+               color="Universidad", color_map=UNIVERSITY_COLORS)
+    fig.update_xaxes(title="Ejercicio", tickmode="array", tickvals=data["AÑO"])
+    fig.update_traces(hovertemplate="%{y:.2f} M€<extra>%{fullData.name}</extra>")
     with st.container(key="common_income"):
         plot(fig)
         st.caption("Chalmers se convierte de millones de coronas a millones de euros dividiendo por las coronas por euro de cada ejercicio. La tabla incluye el importe original y el cambio medio anual utilizado.")
