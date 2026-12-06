@@ -1,4 +1,5 @@
 """Carga y validación de las tablas procesadas del benchmark."""
+from io import BytesIO
 from pathlib import Path
 
 import pandas as pd
@@ -78,13 +79,13 @@ def load_table(key: str) -> pd.DataFrame | None:
     path = DATA_DIR / FILES[key]
     if not path.is_file():
         return None
-    return _read_table(key, path, path.stat().st_mtime_ns)
+    return _read_table(key, path, path.read_bytes())
 
 
 @st.cache_data(show_spinner="Cargando indicadores…", max_entries=64)
-def _read_table(key, path, modified_ns):
+def _read_table(key, path, contents):
     options = {"sep": ";", "decimal": ","} if key == "tesis" else {}
-    df = pd.read_csv(path, encoding="utf-8-sig", low_memory=False, **options)
+    df = pd.read_csv(BytesIO(contents), encoding="utf-8-sig", low_memory=False, **options)
     missing = REQUIRED_COLUMNS[key] - set(df.columns)
     if missing:
         raise ValueError(f"{path.name}: faltan columnas {', '.join(sorted(missing))}")

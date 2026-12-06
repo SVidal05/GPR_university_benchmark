@@ -1,3 +1,4 @@
+import os
 import tempfile
 import unittest
 from pathlib import Path
@@ -22,6 +23,17 @@ class DashboardDataTests(unittest.TestCase):
             path.write_text("AÑO,IMPORTE\n2024,10\n", encoding="utf-8")
             with self.assertRaisesRegex(ValueError, "faltan columnas"):
                 data_loader.load_table(key)
+
+    def test_cache_refreshes_with_same_size_and_timestamp(self):
+        with tempfile.TemporaryDirectory() as temp, patch.object(data_loader, "DATA_DIR", Path(temp)):
+            path = Path(temp) / data_loader.FILES["liquidacion"]
+            original = b"A\xc3\x91O,GASTO_EJECUTADO,INGRESOS_RECONOCIDOS\n2024,10,20\n"
+            path.write_bytes(original)
+            stamp = path.stat()
+            self.assertEqual(data_loader.load_table("liquidacion").iloc[0]["GASTO_EJECUTADO"], 10)
+            path.write_bytes(original.replace(b",10,", b",30,"))
+            os.utime(path, ns=(stamp.st_atime_ns, stamp.st_mtime_ns))
+            self.assertEqual(data_loader.load_table("liquidacion").iloc[0]["GASTO_EJECUTADO"], 30)
 
     def test_chalmers_academic_years(self):
         data = data_loader.load_table("chalmers_movilidad").set_index("CURSO")
