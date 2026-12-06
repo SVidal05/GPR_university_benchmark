@@ -22,7 +22,7 @@ La aplicación, desarrollada con Streamlit, pandas y Plotly, reúne los tres per
 
 ## Cómo interpretar las diferencias
 
-- **Matrícula.** La UPV suma matrículas por titulación, KTH cuenta estudiantes registrados y Chalmers publica equivalentes a tiempo completo (HST). Cada periodo con dato tiene el mismo peso en la media. Para alinear los gráficos, los cursos académicos se sitúan en su año de cierre.
+- **Matrícula.** La UPV suma matrículas por titulación, KTH cuenta estudiantes registrados y Chalmers publica equivalentes a tiempo completo (HST). Cada periodo con dato tiene el mismo peso en la media. Los gráficos usan el curso académico como referencia. Las observaciones por año natural y semestre de otoño se sitúan en el curso que comienza ese año (2020 → 2020-21). Los valores siguen midiendo el periodo publicado por cada fuente.
 - **Movilidad.** La UPV suma entradas en los registros disponibles y expresa las salidas como media de porcentajes de titulados por titulación y centro. KTH cuenta estudiantes enviados y recibidos. Chalmers suma participaciones semestrales, por lo que una persona puede aparecer en ambos semestres.
 - **Financiación.** La UPV aporta su liquidación presupuestaria, KTH sus cuentas de actividad y Chalmers las cuentas consolidadas del grupo. En el perfil de Chalmers, docencia e investigación corresponden a la universidad. La tabla descargable incluye el cambio SEK/EUR aplicado.
 - **Empleo.** La media de la UPV asigna el mismo peso a cada titulación-centro con dato. El indicador sueco de establecimiento laboral se refiere a doctores de la cohorte 2013–2018 observados tres años después de graduarse. Estas diferencias de población y seguimiento limitan la comparación directa.

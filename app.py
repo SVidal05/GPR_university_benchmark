@@ -10,7 +10,7 @@ import pandas as pd
 import plotly.express as px
 import streamlit as st
 
-from dashboard.charts import PALETTES, UNIVERSITY_COLORS, bar, line
+from dashboard.charts import PALETTES, UNIVERSITY_COLORS, academic_course, bar, line
 from dashboard.comparison import (
     comparison_trends,
     finance_comparison,
@@ -156,7 +156,7 @@ def show_economia_kth():
         data = numeric(kth, list(columns)).sort_values("AÑO")
         latest = data.iloc[-1]
         for card, (column, label) in zip(st.columns(len(columns)), columns.items()):
-            card.metric(f"{label} · {latest['AÑO']:.0f}", fmt_eur(latest[column]))
+            card.metric(f"{label} · {academic_course(latest['AÑO'])}", fmt_eur(latest[column]))
         series = data.rename(columns=columns).melt(id_vars="AÑO", value_vars=list(columns.values()),
                                                    var_name="Indicador", value_name="Euros")
         plot(line(series, "AÑO", "Euros", "Cuenta de resultados", "Euros", color="Indicador",
@@ -212,6 +212,9 @@ elif compare and page == "Internacionalización":
     compare_mobility()
 
 elif mode != "UPV" and page == "Recursos académicos":
+    if compare:
+        comparison_trends("Resumen general", get)
+        st.caption("La matrícula de UPV y KTH se puede seguir desde 2015-16. Sus series disponibles de personal docente e investigador empiezan en 2020-21.")
     show_pdi(compare)
     if compare:
         doctoral_comparison(students=True)
@@ -314,7 +317,7 @@ elif page == "Recursos académicos":
     if df is not None and not df.empty:
         df = numeric(df, ["CASOS"])
         years = sorted(df["AÑO"].dropna().unique().astype(int).tolist())
-        year = st.selectbox("Año", years, index=len(years)-1)
+        year = st.selectbox("Curso académico", years, index=len(years)-1, format_func=academic_course)
         d = df[df["AÑO"] == year].copy()
         colectivos = sorted(d["COLECTIVO"].dropna().astype(str).unique())
         chosen = st.multiselect("Colectivo", colectivos, placeholder="Todos los colectivos")
@@ -346,8 +349,8 @@ elif page == "Presupuesto":
     if accounts is not None and not accounts.empty:
         latest = accounts.sort_values("AÑO").iloc[-1]
         left, right = st.columns(2)
-        left.metric(f"Gasto liquidado · {int(latest['AÑO'])}", fmt_eur(latest["GASTO_EJECUTADO"]))
-        right.metric(f"Ingresos reconocidos · {int(latest['AÑO'])}", fmt_eur(latest["INGRESOS_RECONOCIDOS"]))
+        left.metric(f"Gasto liquidado · {academic_course(latest['AÑO'])}", fmt_eur(latest["GASTO_EJECUTADO"]))
+        right.metric(f"Ingresos reconocidos · {academic_course(latest['AÑO'])}", fmt_eur(latest["INGRESOS_RECONOCIDOS"]))
         display = accounts.rename(columns={"GASTO_EJECUTADO": "Gasto liquidado", "INGRESOS_RECONOCIDOS": "Ingresos reconocidos"})
         series = display.melt(id_vars="AÑO", var_name="Indicador", value_name="Euros")
         plot(line(series, "AÑO", "Euros", "Liquidación del ejercicio", "Euros", color="Indicador"))
@@ -361,7 +364,7 @@ elif page == "Presupuesto":
         annual = numeric(annual, ["PRESUPUESTO_DEFINITIVO", "GASTO_EJECUTADO", "EJECUCION_PCT"])
         annual = annual.sort_values("AÑO")
         years = annual["AÑO"].dropna().astype(int).tolist()
-        year = st.selectbox("Año presupuestario", years, index=len(years)-1)
+        year = st.selectbox("Curso académico", years, index=len(years)-1, format_func=academic_course)
         cur = annual.loc[annual["AÑO"] == year].iloc[0]
         a, b, c = st.columns(3)
         a.metric("Presupuesto definitivo", fmt_eur(cur["PRESUPUESTO_DEFINITIVO"]))

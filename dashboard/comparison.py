@@ -4,7 +4,7 @@ from html import escape
 import pandas as pd
 import streamlit as st
 
-from dashboard.charts import UNIVERSITY_COLORS, line
+from dashboard.charts import UNIVERSITY_COLORS, academic_course, line
 from dashboard.interface import historical_mean, plot, records
 
 # Tabla, periodo, columna de valores, etiqueta y divisor de unidad.
@@ -50,7 +50,7 @@ def snapshot(page, get):
             cards.append(card(name, f"{label} · media anual", number, coverage, ""))
         else:
             number = f"{series.iloc[-1]:,.0f}".replace(",", ".")
-            cards.append(card(name, label, number, f"{series.index[0]} — {series.index[-1]}", ""))
+            cards.append(card(name, label, number, f"{academic_course(series.index[0])} — {academic_course(series.index[-1])}", ""))
     st.html('<div class="comparison-board">' + "".join(cards) + "</div>")
 
 
@@ -86,13 +86,12 @@ def finance_comparison(get, measure):
         latest = data.iloc[-1]
         labels = ("Ingresos reconocidos", "Ingresos de actividad", "Ingresos de explotación del grupo")
         cards = [card(name, label, f"{latest[name]:.1f}".replace(".", ",") + " M€",
-                      int(latest["AÑO"]), "") for name, label in zip(CITY, labels)]
+                      academic_course(latest["AÑO"]), "") for name, label in zip(CITY, labels)]
         st.html('<div class="comparison-board">' + "".join(cards) + "</div>")
     values = data.melt(id_vars="AÑO", value_vars=list(CITY), var_name="Universidad", value_name="Millones de euros")
     fig = line(values, "AÑO", "Millones de euros", f"Evolución de los {measure}", "Millones de euros",
                color="Universidad", color_map=UNIVERSITY_COLORS)
-    fig.update_xaxes(title="Ejercicio", tickmode="array", tickvals=data["AÑO"])
-    fig.update_traces(hovertemplate="%{y:.2f} M€<extra>%{fullData.name}</extra>")
+    fig.update_traces(hovertemplate="%{x} · ejercicio %{customdata[0]}<br>%{y:.2f} M€<extra>%{fullData.name}</extra>")
     with st.container(key="common_income" if measure == "ingresos" else "common_expenses"):
         plot(fig)
         if measure == "gastos":
@@ -111,26 +110,24 @@ def comparison_trends(page, get):
             continue
         data = source[[period, column]].dropna().copy()
         data.columns = ["Periodo", "Valor"]
-        data["Año"] = data["Periodo"].astype(str).str[:4].astype(int)
-        if period == "CURSO":
-            data["Año"] += 1
+        data["Periodo"] = data["Periodo"].astype(str)
+        data["CURSO"] = data["Periodo"].map(academic_course)
         data["Valor"] /= divisor
         frames.append(data.assign(Universidad=name, Indicador=label))
     if not frames or any(frame.empty for frame in frames) or len(frames) != len(CITY):
         st.info("Faltan datos para comparar las tres universidades.")
         return
-    data = pd.concat(frames, ignore_index=True).sort_values(["Universidad", "Año"])
-    fig = line(data, "Año", "Valor", title, "Volumen de matrícula" if enrollment else "Personas",
+    data = pd.concat(frames, ignore_index=True).sort_values(["Universidad", "CURSO"])
+    fig = line(data, "CURSO", "Valor", title, "Volumen de matrícula" if enrollment else "Personas",
                color="Universidad", color_map=UNIVERSITY_COLORS)
     for trace in fig.data:
         values = data[data["Universidad"] == trace.name]
         trace.customdata = values[["Periodo", "Indicador"]].to_numpy()
         trace.legendrank = list(CITY).index(trace.name)
         trace.hovertemplate = "%{customdata[0]} · %{customdata[1]}<br>%{y:,.0f}<extra>%{fullData.name}</extra>"
-    fig.update_xaxes(title="Año de cierre" if enrollment else "Año", tickformat="d")
     plot(fig)
     if enrollment:
-        st.caption("El curso se sitúa en su año de cierre. UPV cuenta matrículas por titulación, KTH estudiantes registrados y Chalmers equivalentes a tiempo completo por año natural.")
+        st.caption("UPV cuenta matrículas por titulación, KTH estudiantes registrados y Chalmers equivalentes a tiempo completo por año natural.")
     else:
         st.caption("UPV y KTH incluyen al personal docente e investigador. Chalmers recoge docentes.")
     records(data, "comparar_" + MEASURES[page][0][0] + ".csv")

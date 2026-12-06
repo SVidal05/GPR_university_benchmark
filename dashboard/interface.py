@@ -3,7 +3,7 @@ from pathlib import Path
 
 import streamlit as st
 
-from dashboard.charts import PALETTES
+from dashboard.charts import PALETTES, academic_course
 
 PROFILES = {
     "UPV": ("Universitat Politècnica de València", "València · España"),
@@ -40,6 +40,8 @@ def navigation():
             unsafe_allow_javascript=True,
         )
     st.header(SECTIONS[page])
+    if page in ("Resumen general", "Recursos académicos", "Presupuesto"):
+        st.caption("Curso académico de referencia: por ejemplo, 2020-21 reúne el curso 2020-21, el otoño de 2020 y los indicadores publicados para el año natural 2020. Los importes y recuentos anuales conservan su periodo de origen.")
     return mode, page
 
 
@@ -54,7 +56,7 @@ def historical_mean(series):
     if valid.empty:
         return "—", "Sin observaciones"
     value = f"{valid.mean():,.1f}".translate(str.maketrans(",.", ".,"))
-    return value, f"{valid.index[0]} — {valid.index[-1]} · {len(valid)} periodos con dato"
+    return value, f"{academic_course(valid.index[0])} — {academic_course(valid.index[-1])} · {len(valid)} periodos con dato"
 
 
 def mean_metric(card, label, series, chart_type=None):

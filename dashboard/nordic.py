@@ -3,7 +3,7 @@ import pandas as pd
 import plotly.express as px
 import streamlit as st
 
-from dashboard.charts import PALETTES, UNIVERSITY_COLORS, line
+from dashboard.charts import PALETTES, UNIVERSITY_COLORS, academic_course, line
 from dashboard.interface import mean_metric, plot, records
 
 KTH_CAREER = "https://www.kth.se/en/studies/explore-kth/future-and-career-1.598611"
@@ -108,7 +108,7 @@ def chalmers(page, get, fmt_int):
             formatted = fmt_int(value)
             if page == "Presupuesto" and pd.notna(value):
                 formatted = f"{value:.2f} M€".replace(".", ",")
-            card.metric(f"{label} · {data.index[-1]}", formatted)
+            card.metric(f"{label} · {academic_course(data.index[-1])}", formatted)
     metric = st.selectbox("Serie histórica", list(measures.values()))
     plot(line(data.reset_index(), period, metric, metric, unit, palette=PALETTES["Chalmers"]))
     if page == "Presupuesto":
