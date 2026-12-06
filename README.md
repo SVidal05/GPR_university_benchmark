@@ -4,7 +4,7 @@ El Observatorio compara cómo han evolucionado la Universitat Politècnica de Va
 
 ## Qué se puede explorar
 
-El selector lateral permite cambiar de universidad o elegir **Comparar** conservando la sección abierta. Las tablas de detalle se pueden consultar y descargar como CSV con los filtros activos.
+El selector lateral permite cambiar de universidad o elegir **Comparar** conservando la sección abierta. El botón **Descargar CSV** exporta los datos de detalle con los filtros activos.
 
 | Sección | Qué muestra |
 |---|---|

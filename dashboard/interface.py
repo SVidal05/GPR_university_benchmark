@@ -44,10 +44,8 @@ def navigation():
 
 
 def records(data, filename):
-    with st.expander(f"Consultar registros · {len(data):,}".replace(",", ".")):
-        st.dataframe(data, hide_index=True, width="stretch")
-        st.download_button("Descargar CSV", data.to_csv(index=False).encode("utf-8-sig"),
-                           file_name=filename, mime="text/csv", key=filename, on_click="ignore")
+    st.download_button("Descargar CSV", data.to_csv(index=False).encode("utf-8-sig"),
+                       file_name=filename, mime="text/csv", key=filename, on_click="ignore")
 
 
 def historical_mean(series):
