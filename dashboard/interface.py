@@ -47,6 +47,22 @@ def records(data, filename):
                            file_name=filename, mime="text/csv", key=filename, on_click="ignore")
 
 
+def historical_mean(series):
+    """Resume una serie de observaciones anuales indexadas por periodo."""
+    valid = series.dropna().sort_index()
+    if valid.empty:
+        return "—", "Sin observaciones"
+    value = f"{valid.mean():,.1f}".translate(str.maketrans(",.", ".,"))
+    return value, f"{valid.index[0]} — {valid.index[-1]} · {len(valid)} periodos con dato"
+
+
+def mean_metric(card, label, series, chart_type=None):
+    value, coverage = historical_mean(series)
+    options = {"chart_data": series.tolist(), "chart_type": chart_type} if chart_type else {}
+    card.metric(f"{label} · media anual", value, **options)
+    card.caption(coverage)
+
+
 def plot(fig):
     title = fig.layout.title.text
     fig.update_layout(

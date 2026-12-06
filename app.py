@@ -18,8 +18,8 @@ from dashboard.comparison import (
     snapshot,
 )
 from dashboard.data_loader import FILES, course_order, load_table, numeric
-from dashboard.interface import navigation, plot, records
-from dashboard.nordic import careers, chalmers
+from dashboard.interface import mean_metric, navigation, plot, records
+from dashboard.nordic import careers, chalmers, nordic_mobility
 
 logger = logging.getLogger(__name__)
 
@@ -78,8 +78,7 @@ def university_line(period, title, label, series):
 def show_kth_matricula():
     kth = get("kth_matricula")
     if kth is not None and not kth.empty:
-        latest = numeric(kth, ["ALUMNOS_REGISTRADOS"]).sort_values("CURSO").iloc[-1]
-        st.metric(f"KTH · estudiantes registrados · {latest['CURSO']}", fmt_int(latest["ALUMNOS_REGISTRADOS"]))
+        mean_metric(st, "Estudiantes registrados", kth.set_index("CURSO")["ALUMNOS_REGISTRADOS"])
     university_line("CURSO", "Evolución de la matrícula", "Estudiantes registrados",
                     [("KTH", kth, "ALUMNOS_REGISTRADOS")])
 
@@ -92,8 +91,8 @@ def show_pdi(compare):
                         [("KTH", get("kth_pdi"), "PDI_TOTAL_PERSONAS")])
 
 
-def show_movilidad(compare):
-    detail = get("movilidad") if compare else None
+def compare_mobility():
+    detail = get("movilidad")
     upv_incoming = None
     upv_outgoing = None
     coverage = ""
@@ -111,40 +110,37 @@ def show_movilidad(compare):
         "CURSO", "Movilidad entrante", "Estudiantes recibidos",
         [("UPV", upv_incoming, "MOVILIDAD_ENTRANTE"),
          ("KTH", get("kth_movilidad_entrante"), "MOVILIDAD_ENTRANTE"),
-         ("Chalmers", get("chalmers_movilidad") if compare else None, "MOVILIDAD_ENTRANTE")],
+         ("Chalmers", get("chalmers_movilidad"), "MOVILIDAD_ENTRANTE")],
     )
     kth_outgoing = [("KTH", get("kth_movilidad_saliente"), "MOVILIDAD_SALIENTE")]
-    if compare:
-        st.caption(f"UPV suma las filas de titulación y centro con dato{coverage}. KTH publica el recuento institucional.")
-        kth_outgoing.append(("Chalmers", get("chalmers_movilidad"), "MOVILIDAD_SALIENTE"))
-        st.caption("Chalmers suma participaciones semestrales de otoño y primavera.")
-        st.subheader("Movilidad saliente")
-        st.caption("UPV publica porcentajes de titulados. KTH cuenta estudiantes enviados durante el curso.")
-        frames = []
-        for name, frame, column in [("UPV", upv_outgoing, "PORC_MOVILIDAD_SALIENTE"), *kth_outgoing]:
-            if frame is not None:
-                rows = frame[["CURSO", column]].dropna().rename(columns={column: "Valor"})
-                frames.append(rows.assign(Universidad=name, Unidad="%" if name == "UPV" else "Intercambios"))
-        if len(frames) == 3 and all(not rows.empty for rows in frames):
-            data = pd.concat(frames, ignore_index=True).sort_values("CURSO", kind="stable")
-            fig = line(data, "CURSO", "Valor", "Intercambios salientes", "Intercambios", color="Universidad",
-                       color_map=UNIVERSITY_COLORS)
-            for trace in fig.data:
-                trace.legendrank = ["UPV", "KTH", "Chalmers"].index(trace.name)
-                if trace.name == "UPV":
-                    trace.update(yaxis="y2", line_dash="dot", hovertemplate="%{y:.1f} %<extra>UPV</extra>")
-                else:
-                    trace.hovertemplate = "%{y:,.0f} intercambios<extra>%{fullData.name}</extra>"
-            fig.update_layout(yaxis2={"overlaying": "y", "side": "right", "range": [0, 100],
-                                          "ticksuffix": " %", "showgrid": False, "color": UNIVERSITY_COLORS["UPV"]})
-            fig.update_xaxes(categoryorder="array", categoryarray=course_order(data["CURSO"]))
-            plot(fig)
-            st.caption("La línea punteada usa el eje derecho y muestra la media de porcentajes por titulación y centro de la UPV.")
-            records(data, "comparar_movilidad_saliente.csv")
-        else:
-            st.info("Faltan datos de movilidad saliente para la comparación.")
+    st.caption(f"UPV suma las filas de titulación y centro con dato{coverage}. KTH publica el recuento institucional.")
+    kth_outgoing.append(("Chalmers", get("chalmers_movilidad"), "MOVILIDAD_SALIENTE"))
+    st.caption("Chalmers suma participaciones semestrales de otoño y primavera.")
+    st.subheader("Movilidad saliente")
+    st.caption("UPV publica porcentajes de titulados. KTH cuenta estudiantes enviados durante el curso.")
+    frames = []
+    for name, frame, column in [("UPV", upv_outgoing, "PORC_MOVILIDAD_SALIENTE"), *kth_outgoing]:
+        if frame is not None:
+            rows = frame[["CURSO", column]].dropna().rename(columns={column: "Valor"})
+            frames.append(rows.assign(Universidad=name, Unidad="%" if name == "UPV" else "Intercambios"))
+    if len(frames) == 3 and all(not rows.empty for rows in frames):
+        data = pd.concat(frames, ignore_index=True).sort_values("CURSO", kind="stable")
+        fig = line(data, "CURSO", "Valor", "Intercambios salientes", "Intercambios", color="Universidad",
+                   color_map=UNIVERSITY_COLORS)
+        for trace in fig.data:
+            trace.legendrank = ["UPV", "KTH", "Chalmers"].index(trace.name)
+            if trace.name == "UPV":
+                trace.update(yaxis="y2", line_dash="dot", hovertemplate="%{y:.1f} %<extra>UPV</extra>")
+            else:
+                trace.hovertemplate = "%{y:,.0f} intercambios<extra>%{fullData.name}</extra>"
+        fig.update_layout(yaxis2={"overlaying": "y", "side": "right", "range": [0, 100],
+                                      "ticksuffix": " %", "showgrid": False, "color": UNIVERSITY_COLORS["UPV"]})
+        fig.update_xaxes(categoryorder="array", categoryarray=course_order(data["CURSO"]))
+        plot(fig)
+        st.caption("La línea punteada usa el eje derecho y muestra la media de porcentajes por titulación y centro de la UPV.")
+        records(data, "comparar_movilidad_saliente.csv")
     else:
-        university_line("CURSO", "Movilidad saliente", "Estudiantes enviados", kth_outgoing)
+        st.info("Faltan datos de movilidad saliente para la comparación.")
 
 
 def show_economia_kth():
@@ -196,7 +192,10 @@ if compare:
     else:
         snapshot(page, get)
 
-if mode == "Chalmers":
+if mode in ("KTH", "Chalmers") and page == "Internacionalización":
+    nordic_mobility(mode, get, fmt_int)
+
+elif mode == "Chalmers":
     chalmers(page, get, fmt_int)
 
 elif mode != "UPV" and page == "Resumen general":
@@ -208,9 +207,9 @@ elif mode != "UPV" and page == "Resumen general":
     if compare:
         doctoral_comparison()
 
-elif mode != "UPV" and page == "Internacionalización":
+elif compare and page == "Internacionalización":
     st.subheader("Movilidad estudiantil")
-    show_movilidad(compare)
+    compare_mobility()
 
 elif mode != "UPV" and page == "Recursos académicos":
     show_pdi(compare)
@@ -244,11 +243,10 @@ elif page == "Resumen general":
         matricula = numeric(matricula, ["ALUMNOS", "TITULACIONES", "CENTROS"])
         matricula["CURSO"] = pd.Categorical(matricula["CURSO"], categories=course_order(matricula["CURSO"]), ordered=True)
         matricula = matricula.sort_values("CURSO")
-        ultimo = matricula.iloc[-1]
-        a, b, c = st.columns(3)
-        a.metric(f"Matrículas · {ultimo['CURSO']}", fmt_int(ultimo["ALUMNOS"]), chart_data=matricula["ALUMNOS"].tolist(), chart_type="area")
-        b.metric("Titulaciones", fmt_int(ultimo["TITULACIONES"]), chart_data=matricula["TITULACIONES"].tolist(), chart_type="line")
-        c.metric("Centros", fmt_int(ultimo["CENTROS"]), chart_data=matricula["CENTROS"].tolist(), chart_type="line")
+        annual = matricula.set_index("CURSO")
+        for card, column, label in zip(st.columns(3), ["ALUMNOS", "TITULACIONES", "CENTROS"],
+                                       ["Matrículas", "Titulaciones", "Centros"]):
+            mean_metric(card, label, annual[column], "area" if column == "ALUMNOS" else "line")
         plot(line(matricula, "CURSO", "ALUMNOS", "Evolución de matrículas", "Alumnos matriculados"))
         records(matricula, "upv_matricula_anual.csv")
         plot(line(matricula, "CURSO", "TITULACIONES", "Evolución de titulaciones", "Códigos de titulación diferentes"))

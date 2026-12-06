@@ -4,7 +4,7 @@ import plotly.express as px
 import streamlit as st
 
 from dashboard.charts import PALETTES, UNIVERSITY_COLORS, line
-from dashboard.interface import plot, records
+from dashboard.interface import mean_metric, plot, records
 
 KTH_CAREER = "https://www.kth.se/en/studies/explore-kth/future-and-career-1.598611"
 UKA_CAREER = "https://www.uka.se/download/18.653ab7301938b09fa4bbc/1733817225075/Doktorsexaminerades%20etablering%20p%C3%A5%20arbetsmarknaden%20-%20Examinerade%202013-2020.pdf#page=21"
@@ -45,38 +45,72 @@ def careers(mode, get):
         st.markdown(f"Doctores establecidos en el mercado laboral sueco tres años después de doctorarse. [Informe de UKÄ, figura 11]({UKA_CAREER})")
 
 
+def nordic_mobility(mode, get, fmt_int):
+    st.subheader("Movilidad por curso académico")
+    if mode == "Chalmers":
+        frame = get("chalmers_movilidad")
+        unit = "Participaciones"
+        st.caption("Intercambios organizados. Cada curso suma las participaciones de otoño y de la primavera siguiente.")
+    else:
+        incoming = get("kth_movilidad_entrante")
+        outgoing = get("kth_movilidad_saliente")
+        tables = [table.set_index("CURSO").drop(columns="UNIVERSIDAD") for table in (incoming, outgoing)
+                  if table is not None and not table.empty]
+        frame = pd.concat(tables, axis=1).reset_index() if tables else None
+        unit = "Estudiantes"
+        st.caption("Estudiantes de intercambio recibidos y enviados por KTH durante el curso.")
+    if frame is None or frame.empty:
+        return
+    labels = {"MOVILIDAD_ENTRANTE": "Movilidad entrante", "MOVILIDAD_SALIENTE": "Movilidad saliente"}
+    frame = frame.set_index("CURSO").sort_index().reindex(columns=list(labels))
+    course = st.selectbox("Curso académico", frame.index, index=len(frame)-1)
+    selected = frame.loc[[course]]
+    for card, (column, label) in zip(st.columns(2), labels.items()):
+        card.metric(label, fmt_int(selected.iloc[0][column]))
+    for panel, (column, label) in zip(st.columns(2), labels.items()):
+        history = frame.loc[:course, [column]].reset_index()
+        with panel:
+            plot(line(history, "CURSO", column, f"{label} hasta {course}", unit, palette=PALETTES[mode]))
+    records(selected.reset_index().rename(columns=labels), f"{mode.lower()}_movilidad_{course}.csv")
+
+
 def chalmers(page, get, fmt_int):
     if page == "No desempleo":
         careers("Chalmers", get)
         return
-    mobility = page == "Internacionalización"
-    frame = get("chalmers_movilidad" if mobility else "chalmers")
+    frame = get("chalmers")
     if frame is None or frame.empty:
         return
-    period = "CURSO" if mobility else "AÑO"
+    period = "AÑO"
     measures = {
         "Resumen general": {"HST": "Estudiantes equivalentes a tiempo completo", "DOCTORANDOS": "Doctorandos activos",
                             "TITULOS_DOCTORADO": "Doctorados concedidos"},
-        "Internacionalización": {"MOVILIDAD_ENTRANTE": "Intercambios entrantes", "MOVILIDAD_SALIENTE": "Intercambios salientes"},
         "Recursos académicos": {"DOCENTES": "Docentes", "DOCTORANDOS": "Doctorandos activos", "TITULOS_DOCTORADO": "Doctorados concedidos"},
-        "Presupuesto": {"INGRESOS_GRUPO_MSEK": "Ingresos del grupo", "DOCENCIA_MSEK": "Docencia", "INVESTIGACION_MSEK": "Investigación y doctorado"},
+        "Presupuesto": {"INGRESOS_GRUPO_MSEK": "Ingresos del grupo", "GASTOS_GRUPO_MSEK": "Gastos del grupo",
+                        "DOCENCIA_MSEK": "Docencia", "INVESTIGACION_MSEK": "Investigación y doctorado"},
     }[page]
-    data = frame[[period, *measures]].rename(columns=measures)
-    last = data.iloc[-1]
-    latest_period = last[period] if mobility else int(last[period])
-    unit = "Millones de SEK" if page == "Presupuesto" else "Recuento"
+    data = frame.set_index(period)[list(measures)].sort_index().rename(columns=measures)
+    unit = "Recuento"
     if page == "Presupuesto":
-        st.caption("Millones de coronas suecas. Docencia e investigación corresponden a la universidad. Los ingresos consolidados abarcan todo el grupo.")
-    if mobility:
-        st.caption("Participaciones en intercambio durante otoño y primavera del curso.")
+        rates = get("cambio_anual")
+        if rates is None or rates.empty:
+            st.info("Se necesita el cambio medio anual SEK/EUR para mostrar la financiación.")
+            return
+        rate = rates.set_index(period)["SEK_POR_EUR"].reindex(data.index)
+        data = data.div(rate.where(rate.gt(0)), axis=0)
+        unit = "Millones de euros"
+        st.caption("Importes nominales en millones de euros (M€), convertidos al cambio medio de cada ejercicio. Docencia e investigación corresponden a la universidad. Ingresos y gastos abarcan el grupo consolidado.")
     for card, label in zip(st.columns(len(measures)), measures.values()):
-        card.metric(f"{label} · {latest_period}", fmt_int(last[label]))
-    if mobility:
-        series = data.melt(id_vars=period, var_name="Indicador", value_name="Valor").dropna()
-        plot(line(series, period, "Valor", "Intercambios por curso", unit, color="Indicador", palette=PALETTES["Chalmers"]))
-    else:
-        metric = st.selectbox("Serie histórica", list(measures.values()))
-        series = data.dropna(subset=[metric])
-        chart = line(series, period, metric, metric, unit, palette=PALETTES["Chalmers"])
-        plot(chart)
-    records(data, f"chalmers_{page}.csv")
+        if page == "Resumen general":
+            mean_metric(card, label, data[label])
+        else:
+            value = data[label].iloc[-1]
+            formatted = fmt_int(value)
+            if page == "Presupuesto" and pd.notna(value):
+                formatted = f"{value:.2f} M€".replace(".", ",")
+            card.metric(f"{label} · {data.index[-1]}", formatted)
+    metric = st.selectbox("Serie histórica", list(measures.values()))
+    plot(line(data.reset_index(), period, metric, metric, unit, palette=PALETTES["Chalmers"]))
+    if page == "Presupuesto":
+        data = data.add_suffix(" (M€)").join(rate)
+    records(data.reset_index(), f"chalmers_{page}.csv")

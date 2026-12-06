@@ -28,7 +28,10 @@ class DashboardDataTests(unittest.TestCase):
         self.assertEqual(data.loc["2023-24", "MOVILIDAD_ENTRANTE"], 368 + 264)
         self.assertEqual(data.loc["2024-25", "MOVILIDAD_SALIENTE"], 310 + 183)
         annual = data_loader.load_table("chalmers").set_index("AÑO")
-        self.assertTrue(annual.loc[[2023], "HST"].isna().all())
+        self.assertEqual(annual.index.tolist(), list(range(2015, 2026)))
+        self.assertEqual(annual.loc[2023, "HST"], 10773)
+        self.assertEqual(data.loc["2020-21", "MOVILIDAD_ENTRANTE"], 225 + 207)
+        self.assertEqual(data.loc["2022-23", "MOVILIDAD_SALIENTE"], 252 + 123)
 
     def test_income_converts_each_common_year_at_its_own_rate(self):
         import pandas as pd
@@ -45,6 +48,22 @@ class DashboardDataTests(unittest.TestCase):
         self.assertEqual(result["Chalmers"].tolist(), [12, 10])
         self.assertEqual(result["UPV"].tolist(), [2, 2])
         self.assertEqual(result["KTH"].tolist(), [3, 3])
+
+    def test_chalmers_profile_summary_exchange_and_finances(self):
+        from streamlit.testing.v1 import AppTest
+
+        app = AppTest.from_file(str(data_loader.BASE_DIR / "app.py"), default_timeout=30).run()
+        app.selectbox(key="institution").set_value("Chalmers").run()
+        self.assertEqual(app.metric[0].value, "10.238,6")
+        app.radio(key="section").set_value("Internacionalización").run()
+        course = next(control for control in app.selectbox if control.label == "Curso académico")
+        course.set_value("2020-21").run()
+        self.assertEqual([metric.value for metric in app.metric], ["432", "163"])
+        app.radio(key="section").set_value("Presupuesto").run()
+        self.assertFalse(app.exception)
+        finance = app.dataframe[0].value.set_index("AÑO")
+        self.assertAlmostEqual(finance.loc[2015, "Gastos del grupo (M€)"], 3487.451 / 9.354)
+        self.assertAlmostEqual(finance.loc[2025, "Ingresos del grupo (M€)"], 4891 / 11.066)
 
     def test_expense_series_matches_consolidated_accounts(self):
         from dashboard.comparison import common_finances

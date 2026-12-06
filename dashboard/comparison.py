@@ -5,7 +5,7 @@ import pandas as pd
 import streamlit as st
 
 from dashboard.charts import UNIVERSITY_COLORS, line
-from dashboard.interface import plot, records
+from dashboard.interface import historical_mean, plot, records
 
 # Tabla, periodo, columna de valores, etiqueta y divisor de unidad.
 MEASURES = {
@@ -45,8 +45,12 @@ def snapshot(page, get):
         if series.empty:
             cards.append(card(name, label, "—", "Sin observaciones", ""))
             continue
-        number = f"{series.iloc[-1]:,.0f}".replace(",", ".")
-        cards.append(card(name, label, number, f"{series.index[0]} — {series.index[-1]}", ""))
+        if page == "Resumen general":
+            number, coverage = historical_mean(series)
+            cards.append(card(name, f"{label} · media anual", number, coverage, ""))
+        else:
+            number = f"{series.iloc[-1]:,.0f}".replace(",", ".")
+            cards.append(card(name, label, number, f"{series.index[0]} — {series.index[-1]}", ""))
     st.html('<div class="comparison-board">' + "".join(cards) + "</div>")
 
 
