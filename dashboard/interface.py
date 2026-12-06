@@ -3,6 +3,8 @@ from pathlib import Path
 
 import streamlit as st
 
+from dashboard.charts import PALETTES
+
 PROFILES = {
     "UPV": ("Universitat Politècnica de València", "València · España"),
     "KTH": ("KTH Royal Institute of Technology", "Estocolmo · Suecia"),
@@ -20,12 +22,13 @@ SECTIONS = {
 
 def navigation():
     st.set_page_config(page_title="GPR · Observatorio universitario", page_icon="◩", layout="wide")
-    st.html(Path(__file__).with_name("styles.css"))
     with st.sidebar:
         st.html('<div class="brand"><b>GPR</b><span>Observatorio<br>universitario</span></div>')
         mode = st.selectbox("Institución", PROFILES, key="institution", bind="query-params")
         page = st.radio("Explorar", list(SECTIONS), format_func=SECTIONS.get, key="section", bind="query-params")
     name, location = PROFILES[mode]
+    styles = Path(__file__).with_name("styles.css").read_text(encoding="utf-8")
+    st.markdown(f"<style>{styles}\n:root {{ --profile-color: {PALETTES[mode][0]}; }}</style>", unsafe_allow_html=True)
     st.html(f'<header class="mast"><div class="mast-copy"><div class="location">{location}</div><h1>{name}</h1></div><div class="atlas-lines" aria-hidden="true"></div></header>')
     route = (mode, page)
     if st.session_state.get("last_route") != route:

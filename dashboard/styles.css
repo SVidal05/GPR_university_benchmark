@@ -94,3 +94,38 @@
  .mini-history,.rate-track {grid-column:1/-1}
  .mini-history {height:14px}
 }
+
+/* Un único color animado sincroniza las superficies durante el cambio de perfil. */
+@property --profile-color {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #166650;
+}
+:root {
+  transition: --profile-color 520ms ease-in-out;
+  --paper: color-mix(in srgb, var(--profile-color) 4%, #fafaf7);
+  --ink: color-mix(in srgb, var(--profile-color) 56%, #14202a);
+  --profile-dark: color-mix(in srgb, var(--profile-color) 61%, #111d23);
+  --profile-light: color-mix(in srgb, var(--profile-color) 25%, white);
+}
+.mast {background-color:var(--profile-color)}
+.mast .location, .brand b {color:var(--profile-light)}
+.atlas-lines {
+  background-image:repeating-radial-gradient(ellipse at 115% 140%,transparent 0 11px,var(--profile-light) 12px,transparent 13px 20px);
+}
+[data-testid="stSidebar"] {background-color:var(--profile-dark)}
+.brand {border-color:color-mix(in srgb,var(--profile-color) 62%,white)}
+[data-testid="stSidebar"] [data-testid="stWidgetLabel"] p {color:var(--profile-light)}
+[data-testid="stSidebar"] [role="combobox"] {background-color:var(--profile-dark);color:white}
+[data-testid="stSidebar"] [role="radiogroup"] label:hover {background:var(--profile-color)}
+[data-testid="stSidebar"] [role="radiogroup"] label:has(input:checked) {
+  background:var(--profile-color);
+  box-shadow:inset 3px 0 var(--profile-light);
+}
+[data-testid="stSidebar"] [role="radiogroup"] label:focus-within {outline-color:var(--profile-light)}
+[data-testid="stMetric"] {
+  border-color:color-mix(in srgb,var(--profile-color) 28%,white);
+  background:color-mix(in srgb,var(--profile-color) 3%,white);
+}
+[data-testid="stMetricValue"], [data-testid="stMain"] h3,
+[data-testid="stExpandSidebarButton"]::after {color:var(--ink)}
