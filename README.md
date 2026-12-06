@@ -37,3 +37,12 @@ La aplicación, desarrollada con Streamlit, pandas y Plotly, reúne los tres per
 ## Trabajo futuro
 
 Una ampliación posible es estudiar perfiles institucionales mediante análisis de componentes principales (PCA) y agrupamiento (clustering). Para ello convendría ampliar el número de universidades y seleccionar indicadores con definiciones y coberturas comparables.
+
+## Contenido de la entrega
+
+| Archivo o carpeta | Contenido |
+|---|---|
+| [app.py](app.py) y [dashboard/](dashboard/) | Aplicación Streamlit, navegación, gráficos y carga de datos. |
+| [data/processed/](data/processed/) | Las 30 tablas CSV que distribuye el observatorio. La aplicación lee estos archivos y detecta los cambios de contenido. |
+| [data/observatorio.sqlite](data/observatorio.sqlite) | Base SQLite para consultar las mismas 30 tablas mediante SQL. Contiene 5.599 filas en total y corresponde a los CSV de esta entrega. |
+| [requirements.txt](requirements.txt) y [.streamlit/](.streamlit/) | Dependencias y configuración visual de la aplicación. |
