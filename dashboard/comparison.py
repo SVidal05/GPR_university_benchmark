@@ -124,12 +124,12 @@ def comparison_trends(page, get):
         values = data[data["Universidad"] == trace.name]
         trace.customdata = values[["Periodo", "Indicador"]].to_numpy()
         trace.legendrank = list(CITY).index(trace.name)
-        trace.hovertemplate = "%{customdata[0]} · %{customdata[1]}<br>%{y:,.0f}<extra>%{fullData.name}</extra>"
+        trace.hovertemplate = "%{x} · %{customdata[1]}<br>%{y:,.0f}<extra>%{fullData.name}</extra>"
     plot(fig)
     if enrollment:
         st.caption("UPV cuenta matrículas por titulación, KTH estudiantes registrados y Chalmers equivalentes a tiempo completo por año natural.")
     else:
-        st.caption("UPV y KTH incluyen al personal docente e investigador. Chalmers recoge docentes.")
+        st.caption("La UPV cuenta al personal docente e investigador de sus centros propios por curso. KTH cuenta al personal docente e investigador por año natural y Chalmers recoge docentes. Los recuentos anuales se muestran en el curso que comienza ese año.")
     records(data, "comparar_" + MEASURES[page][0][0] + ".csv")
 
 

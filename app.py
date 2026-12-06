@@ -212,9 +212,6 @@ elif compare and page == "Internacionalización":
     compare_mobility()
 
 elif mode != "UPV" and page == "Recursos académicos":
-    if compare:
-        comparison_trends("Resumen general", get)
-        st.caption("La matrícula de UPV y KTH se puede seguir desde 2015-16. Sus series disponibles de personal docente e investigador empiezan en 2020-21.")
     show_pdi(compare)
     if compare:
         doctoral_comparison(students=True)

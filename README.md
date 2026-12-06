@@ -22,6 +22,8 @@ La aplicación, desarrollada con Streamlit, pandas y Plotly, reúne los tres per
 
 ## Cómo interpretar las diferencias
 
+- **Personal académico.** La comparativa cubre diez cursos de PDI de la UPV y KTH, de 2015-16 a 2024-25. La UPV cuenta personas de todas las categorías en centros propios por curso. KTH cuenta al personal docente e investigador con y sin doctorado por año natural, que se representa en el curso que empieza ese año. Chalmers publica su propio recuento de docentes. [SIIU, personal de universidades públicas](https://estadisticas.ciencia.gob.es/jaxiPx/Tabla.htm?path=/Universitaria/RRHH/PDI/l0/&file=px_rrhh_pdi_pupr_sexo_edad_categoria_univ.px&L=0) · [UKÄ, indicador 8 de personal](https://statistik-api.uka.se/api/totals/8?university=30&year=2015).
+
 - **Matrícula.** La UPV suma matrículas por titulación, KTH cuenta estudiantes registrados y Chalmers publica equivalentes a tiempo completo (HST). Cada periodo con dato tiene el mismo peso en la media. Los gráficos usan el curso académico como referencia. Las observaciones por año natural y semestre de otoño se sitúan en el curso que comienza ese año (2020 → 2020-21). Los valores siguen midiendo el periodo publicado por cada fuente.
 - **Movilidad.** La UPV suma entradas en los registros disponibles y expresa las salidas como media de porcentajes de titulados por titulación y centro. KTH cuenta estudiantes enviados y recibidos. Chalmers suma participaciones semestrales, por lo que una persona puede aparecer en ambos semestres.
 - **Financiación.** La UPV aporta su liquidación presupuestaria, KTH sus cuentas de actividad y Chalmers las cuentas consolidadas del grupo. En el perfil de Chalmers, docencia e investigación corresponden a la universidad. La tabla descargable incluye el cambio SEK/EUR aplicado.
@@ -44,5 +46,5 @@ Una ampliación posible es estudiar perfiles institucionales mediante análisis 
 |---|---|
 | [app.py](app.py) y [dashboard/](dashboard/) | Aplicación Streamlit, navegación, gráficos y carga de datos. |
 | [data/processed/](data/processed/) | Las 30 tablas CSV que distribuye el observatorio. La aplicación lee estos archivos y detecta los cambios de contenido. |
-| [data/observatorio.sqlite](data/observatorio.sqlite) | Base SQLite para consultar las mismas 30 tablas mediante SQL. Contiene 5.599 filas en total y corresponde a los CSV de esta entrega. |
+| [data/observatorio.sqlite](data/observatorio.sqlite) | Base SQLite para consultar las mismas 30 tablas mediante SQL. Contiene 5.609 filas en total y corresponde a los CSV de esta entrega. |
 | [requirements.txt](requirements.txt) y [.streamlit/](.streamlit/) | Dependencias y configuración visual de la aplicación. |
