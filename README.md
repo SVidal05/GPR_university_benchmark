@@ -1,69 +1,59 @@
-# GPR University Benchmark
+# Observatorio universitario GPR
 
-## Descripción del proyecto
+El Observatorio compara cómo han evolucionado la Universitat Politècnica de València (UPV), el KTH Royal Institute of Technology de Estocolmo y la Chalmers University of Technology de Gotemburgo. Permite explorar la trayectoria de cada institución y contrastar sus cifras de matrícula, movilidad, recursos académicos, financiación e inserción laboral. El análisis se centra en la evolución y en las diferencias de cobertura entre las fuentes.
 
-**GPR University Benchmark** es un proyecto de ciencia de datos cuyo objetivo es analizar y comparar universidades tecnológicas europeas mediante indicadores de internacionalización, recursos académicos, financiación y actividad investigadora.
+## Instalación y arranque
 
-El proyecto busca identificar diferencias y similitudes entre instituciones, estudiando cómo distribuyen sus recursos y desarrollan sus actividades académicas e investigadoras, sin establecer rankings de calidad universitaria.
+Ejecuta estos comandos desde la raíz del repositorio:
 
-Como **Producto Mínimo Viable (MVP)**, el análisis se centrará inicialmente en la **Universitat Politècnica de València (UPV)**, utilizando datos abiertos institucionales. Posteriormente, se pretende ampliar el estudio a otras universidades europeas, como Politecnico di Milano, TU Delft, KTH y EPFL.
-
-## Exploración de no desempleo
-
-El notebook `notebooks/DataXplorNoDesempleo.ipynb` contiene la exploración ejecutada
-de los seis CSV de `data/raw/NoDesempleo`: calidad, descriptivos, evolución,
-distribuciones, comparaciones por centro y titulación, panel común y cobertura.
-Puede ejecutarse desde la raíz o desde `notebooks/` en un entorno Jupyter con
-las dependencias de `requirements.txt` e IPython.
-
-Para regenerar los CSV sin ejecutar Jupyter, desde la raíz:
-
-```bash
-python notebooks/scripts/build_no_desempleo.py
-streamlit run app.py
+```sh
+python -m pip install -r requirements.txt
+python -m streamlit run app.py
 ```
 
-El proceso exporta en `data/processed/`:
+## Qué se puede explorar
 
-- `upv_no_desempleo.csv`: detalle con archivo de origen.
-- `upv_no_desempleo_anual.csv`: descriptivos por curso.
-- `upv_no_desempleo_fuentes.csv`: inventario de archivos y codificaciones.
-- `upv_titulaciones_integrado.csv`: unión externa con la tabla existente de
-  movilidad y matrícula, validada por curso, RUCT, titulación y centro. Completa
-  matrícula desde `upv_matricula.csv` cuando existe correspondencia exacta.
-- `cobertura_no_desempleo.csv`: disponibilidad sobre las claves de esa unión.
+El selector lateral permite cambiar de universidad o elegir **Comparar** conservando la sección abierta. El botón **Descargar CSV** exporta los datos de detalle con los filtros activos.
 
-La sección **No desempleo** del dashboard ofrece filtros, evolución, distribución,
-medias por centro y descarga. Los datos actuales incluyen 593 porcentajes y 897 filas en
-la unión, de 2019-20 a 2024-25. Las otras 304 filas no tienen este indicador.
-En 2019-20 el universo integrado solo contiene las claves de no desempleo.
+| Sección | Qué muestra |
+|---|---|
+| Resumen general | Media anual de cada indicador durante los periodos con dato y evolución por año o curso. Cada tarjeta indica el intervalo y el número de observaciones que entran en la media. |
+| Movilidad internacional | Intercambios entrantes y salientes por curso. La UPV permite filtrar por centro y titulación. KTH y Chalmers ofrecen series institucionales. Las tres cubren de 2020-21 a 2024-25. |
+| Recursos académicos | Personal docente e investigador y actividad doctoral según la fuente. En la UPV se puede explorar el personal por categoría, departamento y sexo. |
+| Financiación | Ingresos y gastos institucionales en euros nominales. La comparación reúne los ejercicios comunes de 2019 a 2024. El perfil de Chalmers incluye también la financiación de docencia e investigación de 2015 a 2025. |
+| Inserción laboral | Distribución del porcentaje de no desempleo por titulación y centro de la UPV y seguimiento de cohortes de titulados y doctores en Suecia. |
 
-Sin tamaños de muestra, las medias son simples entre titulaciones-centro y no
-tasas globales de personas. No desempleo no equivale necesariamente a empleo.
-Se conservan ceros y valores de 100%; no se imputan ausentes ni se pondera por
-matrícula. La población encuestada y el momento de medición requieren consultar
-la metodología de la fuente antes de interpretar estos valores como inserción laboral.
+## Trabajo realizado
 
-## Comparación UPV–KTH
+Se integraron datos de distintas instituciones conservando su unidad, población y periodo original. Para la UPV se cruzaron los registros de matrícula, movilidad y no desempleo por curso, código de titulación y centro. Para KTH se seleccionaron los totales institucionales publicados por UKÄ. Para Chalmers se reconstruyeron las series académicas y financieras anuales de 2015 a 2025 a partir de sus memorias y se sumaron las participaciones de otoño y de la primavera siguiente para obtener cada curso de movilidad. Los importes suecos se convirtieron con el tipo de cambio medio de cada ejercicio.
 
-Los controles **UPV**, **KTH** y **Comparar** seleccionan la vista y su color.
-La comparación usa los CSV locales de `data/processed/` y superpone las series
-de matrícula, movilidad entrante y PDI. Movilidad saliente y gasto se muestran
-en paneles separados por sus diferencias de definición. Para no desempleo hay
-datos locales de UPV. Consulta el [diccionario de KTH](data/processed/kth/README.md)
-para los periodos y las diferencias entre fuentes.
+La aplicación, desarrollada con Streamlit, pandas y Plotly, reúne los tres perfiles y la comparación en cinco secciones. Al cambiar de institución, la interfaz adopta su color. Los datos se consultan localmente.
 
-## Objetivos
+## Cómo interpretar las diferencias
 
-### Objetivo general
+- **Personal académico.** La comparativa cubre diez cursos de PDI de la UPV y KTH, de 2015-16 a 2024-25. La UPV cuenta personas de todas las categorías en centros propios por curso. KTH cuenta al personal docente e investigador con y sin doctorado por año natural, que se representa en el curso que empieza ese año. Chalmers publica su propio recuento de docentes. [SIIU, personal de universidades públicas](https://estadisticas.ciencia.gob.es/jaxiPx/Tabla.htm?path=/Universitaria/RRHH/PDI/l0/&file=px_rrhh_pdi_pupr_sexo_edad_categoria_univ.px&L=0) · [UKÄ, indicador 8 de personal](https://statistik-api.uka.se/api/totals/8?university=30&year=2015).
 
-Desarrollar un sistema de *benchmarking* basado en datos abiertos que permita caracterizar y comparar universidades tecnológicas europeas mediante indicadores académicos, económicos, de investigación e internacionalización.
+- **Matrícula.** La UPV suma matrículas por titulación, KTH cuenta estudiantes registrados y Chalmers publica equivalentes a tiempo completo (HST). Cada periodo con dato tiene el mismo peso en la media. Los gráficos usan el curso académico como referencia. Las observaciones por año natural y semestre de otoño se sitúan en el curso que comienza ese año (2020 → 2020-21). Los valores siguen midiendo el periodo publicado por cada fuente.
+- **Movilidad.** La UPV suma entradas en los registros disponibles y expresa las salidas como media de porcentajes de titulados por titulación y centro. KTH cuenta estudiantes enviados y recibidos. Chalmers suma participaciones semestrales, por lo que una persona puede aparecer en ambos semestres.
+- **Financiación.** La UPV aporta su liquidación presupuestaria, KTH sus cuentas de actividad y Chalmers las cuentas consolidadas del grupo. En el perfil de Chalmers, docencia e investigación corresponden a la universidad. La tabla descargable incluye el cambio SEK/EUR aplicado.
+- **Empleo.** La media de la UPV asigna el mismo peso a cada titulación-centro con dato. El indicador sueco de establecimiento laboral se refiere a doctores de la cohorte 2013–2018 observados tres años después de graduarse. Estas diferencias de población y seguimiento limitan la comparación directa.
 
-### Objetivos específicos
+## Fuentes
 
-- **Recopilar e integrar datos** procedentes de portales de transparencia, fuentes abiertas e informes institucionales.
-- **Limpiar y homogeneizar la información** para garantizar la consistencia y comparabilidad de los datos.
-- **Construir indicadores normalizados** que permitan analizar universidades de diferentes tamaños.
-- **Analizar la evolución temporal** de los principales indicadores y estudiar las relaciones entre variables.
-- **Aplicar técnicas de ciencia de datos**, como análisis de componentes principales (PCA) y clustering, para identificar perfiles institucionales.
-- **Desarrollar visualizaciones interactivas** que faciliten la interpretación y comparación de resultados.
+- UPV: tablas institucionales de matrícula, movilidad, personal, empleo y tesis, junto con las [cuentas anuales](https://www.upv.es/entidades/ger/download/19353) y las [estadísticas de la Escuela de Doctorado](https://www.upv.es/entidades/edoctorado/la-escuela-en-cifras/).
+- KTH y Chalmers: estadísticas institucionales de [UKÄ](https://www.uka.se/), [informe de establecimiento laboral doctoral](https://www.uka.se/download/18.653ab7301938b09fa4bbc/1733817225075/Doktorsexaminerades%20etablering%20p%C3%A5%20arbetsmarknaden%20-%20Examinerade%202013-2020.pdf) y [seguimiento de titulados de KTH](https://www.kth.se/en/studies/explore-kth/future-and-career-1.598611).
+- Chalmers: memorias institucionales, entre ellas las de [2016](https://chalmeriana.lib.chalmers.se/annual_report/Chalmers_arsb_2016/pdf/Chalmers-arsredovisning-2016.pdf), [2017](https://chalmeriana.lib.chalmers.se/annual_report/Chalmers_arsb_2017/pdf/Chalmers_Arsberattelse_2017.pdf), [2018](https://chalmeriana.lib.chalmers.se/annual_report/Chalmers_arsb_2018/pdf/Chalmers_Arsberattelse_2018.pdf), [2021](https://webbpublicering360.portal.chalmers.se/Extern/Home/Download?recordnor=850277%262022_03%261040273_1_1.PDF%26ex), [2022](https://webbpublicering360.portal.chalmers.se/Extern/Home/Download?recordnor=903234%262023_03%261114876_1_1.PDF%26ex), [2024](https://cms.www.chalmers.se/Media/okvnfvik/chalmers-ar-2024.pdf) y [2025](https://www.chalmers.se/om-chalmers/chalmers-i-siffror/aarsberattelse-och-hallbarhetsrapport/).
+- Conversión monetaria: medias anuales de coronas suecas por euro. [Eurostat, tipos de cambio bilaterales](https://ec.europa.eu/eurostat/databrowser/view/ert_bil_eur_a/default/table?lang=en).
+
+## Trabajo futuro
+
+Una ampliación posible es estudiar perfiles institucionales mediante análisis de componentes principales (PCA) y agrupamiento (clustering). Para ello convendría ampliar el número de universidades y seleccionar indicadores con definiciones y coberturas comparables.
+
+## Contenido de la entrega
+
+| Archivo o carpeta | Contenido |
+|---|---|
+| [app.py](app.py) y [dashboard/](dashboard/) | Aplicación Streamlit, navegación, gráficos y carga de datos. |
+| [data/processed/](data/processed/) | Las 30 tablas CSV que distribuye el observatorio. La aplicación lee estos archivos y detecta los cambios de contenido. |
+| [data/observatorio.sqlite](data/observatorio.sqlite) | Base SQLite para consultar las mismas 30 tablas mediante SQL. Contiene 5.609 filas en total y corresponde a los CSV de esta entrega. |
+| [requirements.txt](requirements.txt) y [.streamlit/](.streamlit/) | Dependencias y configuración visual de la aplicación. |
