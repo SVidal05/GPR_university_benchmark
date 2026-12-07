@@ -2,6 +2,15 @@
 
 El Observatorio compara cómo han evolucionado la Universitat Politècnica de València (UPV), el KTH Royal Institute of Technology de Estocolmo y la Chalmers University of Technology de Gotemburgo. Permite explorar la trayectoria de cada institución y contrastar sus cifras de matrícula, movilidad, recursos académicos, financiación e inserción laboral. El análisis se centra en la evolución y en las diferencias de cobertura entre las fuentes.
 
+## Instalación y arranque
+
+Ejecuta estos comandos desde la raíz del repositorio:
+
+```sh
+python -m pip install -r requirements.txt
+python -m streamlit run app.py
+```
+
 ## Qué se puede explorar
 
 El selector lateral permite cambiar de universidad o elegir **Comparar** conservando la sección abierta. El botón **Descargar CSV** exporta los datos de detalle con los filtros activos.
