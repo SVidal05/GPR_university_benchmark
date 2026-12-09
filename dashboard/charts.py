@@ -21,13 +21,12 @@ def academic_course(period):
 
 def line(df, x, y, title, y_label, color=None, *, palette=PALETTES["UPV"], color_map=None):
     temporal = x in ("AÑO", "SEMESTRE", "CURSO")
-    original = x
     if temporal and x != "CURSO":
         df = df.dropna(subset=[x]).assign(CURSO=lambda rows: rows[x].map(academic_course))
         x = "CURSO"
     fig = px.line(
         df, x=x, y=y, color=color, markers=True,
-        hover_data=[original] if original != x else None,
+        labels={"CURSO": "Curso académico"},
         title=title, color_discrete_sequence=palette, color_discrete_map=color_map,
     )
     fig.update_layout(xaxis_title="", yaxis_title=y_label, legend_title_text="",

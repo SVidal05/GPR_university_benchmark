@@ -138,7 +138,7 @@ def show_economia_kth():
         plot(line(series, "AÑO", "Euros", "Cuenta de resultados", "Euros", color="Indicador",
                   palette=PALETTES["KTH"]))
         records(data[["AÑO", *columns]].rename(columns=columns), "kth_economia.csv")
-        st.caption("Importes nominales convertidos a euros con el tipo de cambio medio de cada año.")
+        st.caption("Importes nominales convertidos a euros con el tipo de cambio medio publicado para cada importe.")
 
 
 def doctoral_comparison(students=False):
@@ -154,7 +154,7 @@ def doctoral_comparison(students=False):
     if students:
         st.caption("UPV recoge la matrícula de doctorado del SIIU por curso (2025-26 es un avance). KTH cuenta doctorandos de otoño y Chalmers doctorandos activos en el segundo semestre.")
     else:
-        st.caption("UPV cuenta tesis aprobadas por año de lectura hasta 2020 (TESEO) y defensas de la Escuela de Doctorado desde 2021.")
+        st.caption("Para la UPV, los cursos de referencia hasta 2020-21 muestran las tesis aprobadas en TESEO. Desde 2021-22 se muestran las defensas publicadas por la Escuela de Doctorado.")
         st.caption("[Escuela de Doctorado de la UPV · defensas](https://www.upv.es/entidades/edoctorado/la-escuela-en-cifras/)")
 
 
@@ -295,9 +295,10 @@ elif page == "Recursos académicos":
         year = st.selectbox("Curso académico", years, index=len(years)-1, format_func=academic_course)
         d = df[df["AÑO"] == year].copy()
         colectivos = sorted(d["COLECTIVO"].dropna().astype(str).unique())
-        chosen = st.multiselect("Colectivo", colectivos, placeholder="Todos los colectivos")
-        if chosen:
-            d = d[d["COLECTIVO"].isin(chosen)]
+        if len(colectivos) > 1:
+            chosen = st.multiselect("Colectivo", colectivos, placeholder="Todos los colectivos")
+            if chosen:
+                d = d[d["COLECTIVO"].isin(chosen)]
         st.metric("PDI registrado en la selección", fmt_int(d["CASOS"].sum()))
         left, right = st.columns(2)
         with left:
@@ -334,9 +335,9 @@ elif page == "Presupuesto":
         right.metric(f"Ingresos reconocidos · {academic_course(latest['AÑO'])}", fmt_eur(latest["INGRESOS_RECONOCIDOS"]))
         display = accounts.rename(columns={"GASTO_EJECUTADO": "Gasto liquidado", "INGRESOS_RECONOCIDOS": "Ingresos reconocidos"})
         series = display.melt(id_vars="AÑO", var_name="Indicador", value_name="Euros")
-        plot(line(series, "AÑO", "Euros", "Liquidación del ejercicio", "Euros", color="Indicador"))
+        plot(line(series, "AÑO", "Euros", "Ingresos y gastos por curso de referencia", "Euros", color="Indicador"))
         records(display, "upv_liquidacion.csv")
-        st.caption("Euros corrientes. [Cuentas anuales UPV 2024, cuadros de liquidación de gastos e ingresos](https://www.upv.es/entidades/ger/download/19353)")
+        st.caption("Euros corrientes. [UPV · cuadros de liquidación de gastos e ingresos](https://www.upv.es/entidades/ger/download/19353)")
     st.subheader("Detalle presupuestario por capítulo")
     annual = get("presupuesto_anual")
     detail = get("presupuesto")
