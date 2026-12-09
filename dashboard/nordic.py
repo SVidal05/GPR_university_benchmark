@@ -25,23 +25,24 @@ def careers(mode, get):
                                "Indicador": "Media de no desempleo", "Periodo": row["CURSO"]}
                 data = pd.concat([pd.DataFrame([observation]), data], ignore_index=True)
             title = "Resultados por población e indicador"
-        chart = px.bar(data, x="Grupo", y="Porcentaje", color="Universidad",
+        display = data.assign(**{"Curso de referencia": data["Periodo"].replace({"2013–2018": "2013-14 a 2018-19"})})
+        chart = px.bar(display, x="Grupo", y="Porcentaje", color="Universidad",
                        color_discrete_map=UNIVERSITY_COLORS, barmode="group",
-                       text="Porcentaje", hover_data=["Indicador", "Periodo"], title=title)
+                       text="Porcentaje", hover_data=["Indicador", "Curso de referencia"], title=title)
         chart.update_traces(texttemplate="%{y:.1f} %", textposition="outside", cliponaxis=False)
         chart.update_layout(bargap=.42, bargroupgap=.12, showlegend=mode == "Comparar",
                             legend_title_text="", xaxis_title=None)
         chart.update_yaxes(range=[0, 100], ticksuffix=" %", title=None)
         plot(chart)
         source = UKA_CAREER.split("#")[0] + "#page=53"
-        st.caption(f"Doctores de 2013–2018 establecidos en Suecia tres años después de graduarse. [UKÄ · tabla B2]({source})")
+        st.caption(f"Doctores establecidos en Suecia tres años después de graduarse. Cursos de referencia de la cohorte: 2013-14 a 2018-19. [UKÄ · tabla B2]({source})")
         records(data, "insercion_doctoral_" + mode.lower() + ".csv")
     st.subheader("Otros resultados de seguimiento")
     if mode in ("KTH", "Comparar"):
-        st.metric("KTH · titulados de 2016–2018", "97 %")
+        st.metric("KTH · titulados · cursos de referencia 2016-17 a 2018-19", "97 %")
         st.markdown(f"Titulados que han trabajado en algún momento desde que terminaron sus estudios. [Encuesta de KTH]({KTH_CAREER})")
     if mode in ("Chalmers", "Comparar"):
-        st.metric("Chalmers · doctores de 2013–2018", "88 %")
+        st.metric("Chalmers · doctores · cursos de referencia 2013-14 a 2018-19", "88 %")
         st.markdown(f"Doctores establecidos en el mercado laboral sueco tres años después de doctorarse. [Informe de UKÄ, figura 11]({UKA_CAREER})")
 
 
@@ -94,12 +95,12 @@ def chalmers(page, get, fmt_int):
     if page == "Presupuesto":
         rates = get("cambio_anual")
         if rates is None or rates.empty:
-            st.info("Se necesita el cambio medio anual SEK/EUR para mostrar la financiación.")
+            st.info("Se necesita el tipo de cambio SEK/EUR para mostrar la financiación.")
             return
         rate = rates.set_index(period)["SEK_POR_EUR"].reindex(data.index)
         data = data.div(rate.where(rate.gt(0)), axis=0)
         unit = "Millones de euros"
-        st.caption("Importes nominales en millones de euros (M€), convertidos al cambio medio de cada ejercicio. Docencia e investigación corresponden a la universidad. Ingresos y gastos abarcan el grupo consolidado.")
+        st.caption("Importes nominales en millones de euros (M€), convertidos al tipo de cambio medio correspondiente. Docencia e investigación corresponden a la universidad. Ingresos y gastos abarcan el grupo consolidado.")
     for card, label in zip(st.columns(len(measures)), measures.values()):
         if page == "Resumen general":
             mean_metric(card, label, data[label])

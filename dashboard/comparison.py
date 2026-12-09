@@ -35,10 +35,22 @@ def card(name, label, value, period, graphic):
         {graphic}<footer>{escape(str(period))}</footer></article>"""
 
 
+def measure_frames(page, get):
+    measures = [(name, period, column, label, divisor, get(key))
+                for name, (key, period, column, label, divisor) in zip(CITY, MEASURES[page])]
+    if page not in ("Resumen general", "Recursos académicos"):
+        return measures
+    periods = [set(frame.dropna(subset=[period, column])[period].map(academic_course)) if frame is not None else set()
+               for _, period, column, _, _, frame in measures]
+    common = set.intersection(*periods)
+    return [(name, period, column, label, divisor,
+             frame[frame[period].map(academic_course, na_action="ignore").isin(common)] if frame is not None else None)
+            for name, period, column, label, divisor, frame in measures]
+
+
 def snapshot(page, get):
     cards = []
-    for name, (key, period, column, label, divisor) in zip(CITY, MEASURES[page]):
-        frame = get(key)
+    for name, period, column, label, divisor, frame in measure_frames(page, get):
         series = pd.Series(dtype=float)
         if frame is not None:
             series = frame.groupby(period)[column].sum(min_count=1).dropna() / divisor
@@ -47,7 +59,7 @@ def snapshot(page, get):
             continue
         if page == "Resumen general":
             number, coverage = historical_mean(series)
-            cards.append(card(name, f"{label} · media anual", number, coverage, ""))
+            cards.append(card(name, f"{label} · media por curso", number, coverage, ""))
         else:
             number = f"{series.iloc[-1]:,.0f}".replace(",", ".")
             cards.append(card(name, label, number, f"{academic_course(series.index[0])} — {academic_course(series.index[-1])}", ""))
@@ -80,7 +92,7 @@ def common_finances(upv, kth, chalmers, rates, measure):
 def finance_comparison(get, measure):
     data = common_finances(get("liquidacion"), get("kth_economia"), get("chalmers"), get("cambio_anual"), measure)
     if data.empty:
-        st.info(f"Aún no hay un ejercicio con {measure} de las tres universidades y tipo de cambio disponible.")
+        st.info(f"Aún no hay un curso de referencia con {measure} de las tres universidades y tipo de cambio disponible.")
         return
     if measure == "ingresos":
         latest = data.iloc[-1]
@@ -91,12 +103,12 @@ def finance_comparison(get, measure):
     values = data.melt(id_vars="AÑO", value_vars=list(CITY), var_name="Universidad", value_name="Millones de euros")
     fig = line(values, "AÑO", "Millones de euros", f"Evolución de los {measure}", "Millones de euros",
                color="Universidad", color_map=UNIVERSITY_COLORS)
-    fig.update_traces(hovertemplate="%{x} · ejercicio %{customdata[0]}<br>%{y:.2f} M€<extra>%{fullData.name}</extra>")
+    fig.update_traces(hovertemplate="Curso académico %{x}<br>%{y:.2f} M€<extra>%{fullData.name}</extra>")
     with st.container(key="common_income" if measure == "ingresos" else "common_expenses"):
         plot(fig)
         if measure == "gastos":
             st.caption("UPV recoge obligaciones presupuestarias reconocidas; KTH, gastos de actividad; y Chalmers, gastos de explotación del grupo consolidado.")
-        st.caption("Chalmers se convierte de millones de coronas a millones de euros dividiendo por las coronas por euro de cada ejercicio. La tabla incluye el importe original y el cambio medio anual utilizado.")
+        st.caption("Los importes de Chalmers se expresan en millones de euros. La descarga incluye el importe en coronas suecas y el tipo de cambio aplicado.")
         records(data.rename(columns={name: f"{name} (M€)" for name in CITY}), f"{measure}_ejercicios_comunes.csv")
 
 
@@ -104,8 +116,7 @@ def comparison_trends(page, get):
     enrollment = page == "Resumen general"
     title = "Evolución de la matrícula" if enrollment else "Evolución del personal académico"
     frames = []
-    for name, (key, period, column, label, divisor) in zip(CITY, MEASURES[page]):
-        source = get(key)
+    for name, period, column, label, divisor, source in measure_frames(page, get):
         if source is None:
             continue
         data = source[[period, column]].dropna().copy()
@@ -127,9 +138,9 @@ def comparison_trends(page, get):
         trace.hovertemplate = "%{x} · %{customdata[1]}<br>%{y:,.0f}<extra>%{fullData.name}</extra>"
     plot(fig)
     if enrollment:
-        st.caption("UPV cuenta matrículas por titulación, KTH estudiantes registrados y Chalmers equivalentes a tiempo completo por año natural.")
+        st.caption("UPV cuenta matrículas por titulación, KTH estudiantes registrados y Chalmers estudiantes equivalentes a tiempo completo.")
     else:
-        st.caption("La UPV cuenta al personal docente e investigador de sus centros propios por curso. KTH cuenta al personal docente e investigador por año natural y Chalmers recoge docentes. Los recuentos anuales se muestran en el curso que comienza ese año.")
+        st.caption("La comparación incluye los cursos académicos con datos de las tres universidades. La UPV cuenta al personal docente e investigador de sus centros propios, KTH al personal docente e investigador y Chalmers al personal docente.")
     records(data, "comparar_" + MEASURES[page][0][0] + ".csv")
 
 
@@ -147,7 +158,7 @@ def labor_snapshot(get):
             label = "Doctores en tecnología establecidos a los tres años"
             rows = sweden[(sweden["Universidad"] == name) & (sweden["Área"] == "Tecnología")] if sweden is not None else None
             value = rows.iloc[0]["Establecidos (%)"] if rows is not None and not rows.empty else None
-            period = "Cohorte 2013–2018"
+            period = "Cursos de referencia 2013-14 a 2018-19"
         mark = "" if value is None else f'<div class="rate-track"><i style="width:{value:.3f}%"></i></div>'
         number = "—" if value is None else f"{value:.1f}".replace(".", ",").removesuffix(",0") + " %"
         cards.append(card(name, label, number, period, mark))

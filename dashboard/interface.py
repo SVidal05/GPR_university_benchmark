@@ -20,6 +20,38 @@ SECTIONS = {
 }
 
 
+SECTION_DESCRIPTIONS = {
+    "UPV": {
+        "Resumen general": "Explora la evolución de la matrícula, las titulaciones y el personal docente e investigador de la UPV, así como el número de matrículas por docente.",
+        "Internacionalización": "Consulta cuántos estudiantes de intercambio recibe cada centro y qué porcentaje de sus titulados ha participado en movilidad saliente. Puedes elegir el curso, el centro y la titulación.",
+        "Recursos académicos": "Explora la distribución del personal docente e investigador por departamento, categoría y sexo, y consulta el promedio de contribuciones científicas por tesis en cada programa de doctorado.",
+        "Presupuesto": "Consulta los ingresos y el presupuesto de la UPV, cuánto se ha gastado en cada capítulo y cómo ha evolucionado el gasto por matrícula.",
+        "No desempleo": "Explora cómo varía el porcentaje de titulados que no están en desempleo según el curso, el centro y la titulación.",
+    },
+    "KTH": {
+        "Resumen general": "Sigue la evolución del número de estudiantes registrados y del personal docente e investigador de KTH.",
+        "Internacionalización": "Elige un curso para ver cuántos estudiantes de intercambio recibió y envió KTH y cómo han cambiado ambas cifras.",
+        "Recursos académicos": "Consulta la evolución del personal académico, los doctorandos activos y los doctorados concedidos, junto con la matrícula equivalente a tiempo completo.",
+        "Presupuesto": "Explora los ingresos y gastos de KTH, los costes de personal y la financiación de la investigación y el doctorado.",
+        "No desempleo": "Consulta qué porcentaje de doctores se ha establecido en el mercado laboral sueco a los tres años y cuántos titulados declaran haber trabajado desde que terminaron sus estudios.",
+    },
+    "Chalmers": {
+        "Resumen general": "Explora la evolución de la matrícula equivalente a tiempo completo, los doctorandos activos y los doctorados concedidos en Chalmers.",
+        "Internacionalización": "Elige un curso para consultar la participación en intercambios entrantes y salientes de Chalmers y seguir su evolución.",
+        "Recursos académicos": "Consulta cómo ha cambiado el número de docentes, de doctorandos activos y de doctorados concedidos en Chalmers.",
+        "Presupuesto": "Consulta los ingresos y gastos del grupo Chalmers y la financiación de la docencia, la investigación y el doctorado en la universidad.",
+        "No desempleo": "Explora qué porcentaje de los doctores de Chalmers se ha establecido en el mercado laboral sueco tres años después de doctorarse y cómo varía por área de investigación.",
+    },
+    "Comparar": {
+        "Resumen general": "Compara cómo han evolucionado la matrícula, el personal académico y el número de doctorados concedidos en la UPV, KTH y Chalmers.",
+        "Internacionalización": "Compara los intercambios entrantes y salientes de la UPV, KTH y Chalmers y sigue su evolución por curso.",
+        "Recursos académicos": "Compara la evolución del personal académico, los estudiantes de doctorado y los doctorados concedidos en las tres universidades.",
+        "Presupuesto": "Compara los ingresos y gastos de la UPV, KTH y Chalmers en los cursos de referencia con datos de las tres universidades.",
+        "No desempleo": "Consulta el porcentaje de titulados de la UPV que no están en desempleo y la inserción laboral de los doctores de KTH y Chalmers a los tres años de doctorarse.",
+    },
+}
+
+
 def navigation():
     st.set_page_config(page_title="GPR · Observatorio universitario", page_icon="◩", layout="wide")
     with st.sidebar:
@@ -40,8 +72,7 @@ def navigation():
             unsafe_allow_javascript=True,
         )
     st.header(SECTIONS[page])
-    if page in ("Resumen general", "Recursos académicos", "Presupuesto"):
-        st.caption("Curso académico de referencia: por ejemplo, 2020-21 reúne el curso 2020-21, el otoño de 2020 y los indicadores publicados para el año natural 2020. Los importes y recuentos anuales conservan su periodo de origen.")
+    st.caption(SECTION_DESCRIPTIONS[mode][page])
     return mode, page
 
 
@@ -56,13 +87,13 @@ def historical_mean(series):
     if valid.empty:
         return "—", "Sin observaciones"
     value = f"{valid.mean():,.1f}".translate(str.maketrans(",.", ".,"))
-    return value, f"{academic_course(valid.index[0])} — {academic_course(valid.index[-1])} · {len(valid)} periodos con dato"
+    return value, f"{academic_course(valid.index[0])} — {academic_course(valid.index[-1])} · {len(valid)} cursos con dato"
 
 
 def mean_metric(card, label, series, chart_type=None):
     value, coverage = historical_mean(series)
     options = {"chart_data": series.tolist(), "chart_type": chart_type} if chart_type else {}
-    card.metric(f"{label} · media anual", value, **options)
+    card.metric(f"{label} · media por curso", value, **options)
     card.caption(coverage)
 
 
