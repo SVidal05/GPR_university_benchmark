@@ -94,14 +94,12 @@ def show_pdi(compare):
 def compare_mobility():
     detail = get("movilidad")
     upv_incoming = None
-    upv_outgoing = None
     coverage = ""
     if detail is not None and not detail.empty:
-        detail = numeric(detail, ["MOVILIDAD_ENTRANTE", "PORC_MOVILIDAD_SALIENTE"])
+        detail = numeric(detail, ["MOVILIDAD_ENTRANTE"])
         courses = detail.groupby("CURSO", sort=True)
         incoming = courses["MOVILIDAD_ENTRANTE"]
         upv_incoming = incoming.sum(min_count=1).reset_index()
-        upv_outgoing = courses["PORC_MOVILIDAD_SALIENTE"].mean().reset_index()
         if not upv_incoming.empty:
             latest = upv_incoming["CURSO"].iloc[-1]
             coverage = f" ({incoming.count().loc[latest]} de {incoming.size().loc[latest]} en {latest})"
@@ -112,35 +110,13 @@ def compare_mobility():
          ("KTH", get("kth_movilidad_entrante"), "MOVILIDAD_ENTRANTE"),
          ("Chalmers", get("chalmers_movilidad"), "MOVILIDAD_ENTRANTE")],
     )
-    kth_outgoing = [("KTH", get("kth_movilidad_saliente"), "MOVILIDAD_SALIENTE")]
-    st.caption(f"UPV suma las filas de titulación y centro con dato{coverage}. KTH publica el recuento institucional.")
-    kth_outgoing.append(("Chalmers", get("chalmers_movilidad"), "MOVILIDAD_SALIENTE"))
-    st.caption("Chalmers suma participaciones semestrales de otoño y primavera.")
+    st.caption(f"UPV suma las filas de titulación y centro con dato{coverage}. KTH publica el recuento institucional. Chalmers suma participaciones semestrales de otoño y primavera.")
     st.subheader("Movilidad saliente")
-    st.caption("UPV publica porcentajes de titulados. KTH cuenta estudiantes enviados durante el curso.")
-    frames = []
-    for name, frame, column in [("UPV", upv_outgoing, "PORC_MOVILIDAD_SALIENTE"), *kth_outgoing]:
-        if frame is not None:
-            rows = frame[["CURSO", column]].dropna().rename(columns={column: "Valor"})
-            frames.append(rows.assign(Universidad=name, Unidad="%" if name == "UPV" else "Intercambios"))
-    if len(frames) == 3 and all(not rows.empty for rows in frames):
-        data = pd.concat(frames, ignore_index=True).sort_values("CURSO", kind="stable")
-        fig = line(data, "CURSO", "Valor", "Intercambios salientes", "Intercambios", color="Universidad",
-                   color_map=UNIVERSITY_COLORS)
-        for trace in fig.data:
-            trace.legendrank = ["UPV", "KTH", "Chalmers"].index(trace.name)
-            if trace.name == "UPV":
-                trace.update(yaxis="y2", line_dash="dot", hovertemplate="%{y:.1f} %<extra>UPV</extra>")
-            else:
-                trace.hovertemplate = "%{y:,.0f} intercambios<extra>%{fullData.name}</extra>"
-        fig.update_layout(yaxis2={"overlaying": "y", "side": "right", "range": [0, 100],
-                                      "ticksuffix": " %", "showgrid": False, "color": UNIVERSITY_COLORS["UPV"]})
-        fig.update_xaxes(categoryorder="array", categoryarray=course_order(data["CURSO"]))
-        plot(fig)
-        st.caption("La línea punteada usa el eje derecho y muestra la media de porcentajes por titulación y centro de la UPV.")
-        records(data, "comparar_movilidad_saliente.csv")
-    else:
-        st.info("Faltan datos de movilidad saliente para la comparación.")
+    university_line("CURSO", "Intercambios salientes", "Intercambios",
+                    [("UPV", get("upv_movilidad_saliente"), "MOVILIDAD_SALIENTE"),
+                     ("KTH", get("kth_movilidad_saliente"), "MOVILIDAD_SALIENTE"),
+                     ("Chalmers", get("chalmers_movilidad"), "MOVILIDAD_SALIENTE")])
+    st.caption("UPV y KTH cuentan estudiantes enviados durante el curso. Chalmers suma participaciones de ambos semestres.")
 
 
 def show_economia_kth():
@@ -176,8 +152,10 @@ def doctoral_comparison(students=False):
                         ("KTH", kth, "DOCTORANDOS_HT" if students else column),
                         ("Chalmers", get("chalmers"), column)])
     if students:
-        st.caption("UPV incluye matrícula completa y parcial. KTH cuenta doctorandos de otoño y Chalmers doctorandos activos en el segundo semestre.")
-    st.caption("[Escuela de Doctorado de la UPV · matrícula y defensas](https://www.upv.es/entidades/edoctorado/la-escuela-en-cifras/)")
+        st.caption("UPV recoge la matrícula de doctorado del SIIU por curso (2025-26 es un avance). KTH cuenta doctorandos de otoño y Chalmers doctorandos activos en el segundo semestre.")
+    else:
+        st.caption("UPV cuenta tesis aprobadas por año de lectura hasta 2020 (TESEO) y defensas de la Escuela de Doctorado desde 2021.")
+        st.caption("[Escuela de Doctorado de la UPV · defensas](https://www.upv.es/entidades/edoctorado/la-escuela-en-cifras/)")
 
 
 mode, page = navigation()
@@ -339,6 +317,12 @@ elif page == "Recursos académicos":
     if theses is not None and not theses.empty:
         st.subheader("Contribuciones científicas por tesis")
         st.caption("Promedio publicado por programa de doctorado y curso académico.")
+        courses = course_order(col for col in theses if col[:4].isdigit())
+        values = theses.set_index("TITULACION")[courses].apply(pd.to_numeric, errors="coerce").dropna(how="all")
+        if not values.empty:
+            program = st.selectbox("Programa de doctorado", sorted(values.index))
+            trend = values.loc[program].rename_axis("CURSO").reset_index(name="Contribuciones por tesis")
+            plot(line(trend, "CURSO", "Contribuciones por tesis", "Evolución por curso", "Contribuciones por tesis"))
         records(theses, "upv_contribuciones_por_tesis.csv")
 
 elif page == "Presupuesto":

@@ -129,7 +129,7 @@ def comparison_trends(page, get):
     if enrollment:
         st.caption("UPV cuenta matrículas por titulación, KTH estudiantes registrados y Chalmers equivalentes a tiempo completo por año natural.")
     else:
-        st.caption("La UPV cuenta al personal docente e investigador de sus centros propios por curso. KTH cuenta al personal docente e investigador por año natural y Chalmers recoge docentes. Los recuentos anuales se muestran en el curso que comienza ese año.")
+        st.caption("La UPV cuenta al personal docente e investigador de sus centros propios por curso. El último curso publicado por el SIIU para la UPV es 2024-25. KTH cuenta al personal docente e investigador por año natural y Chalmers recoge docentes. Los recuentos anuales se muestran en el curso que comienza ese año.")
     records(data, "comparar_" + MEASURES[page][0][0] + ".csv")
 
 
